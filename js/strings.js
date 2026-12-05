@@ -1,7 +1,7 @@
 // 언어별 로더: 선택한 언어(strings-<lang>.js)만 내려받아 초기 용량을 줄임
 const STR={};
 const LANGS=[['ko','한국어'],['en','English'],['zh','简体中文'],['ja','日本語']];
-const TOUCH=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches); // 휴대폰·태블릿: 키보드 안내 대신 터치
+const TOUCH=true; // 모바일 전용 출시: PC 검증 창에서도 항상 모바일 터치 UI 노출
 function defLangCode(){
   try{
     const ql=new URLSearchParams(location.search).get('lang');
