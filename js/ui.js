@@ -78,7 +78,7 @@ function menuTitle(){if((SAVE.medalQ||[]).length)return medalGate(menuTitle);
   <div class="menu">${r?btn('cont',T('cont',{n:(r.rp!=null?r.rp:(SAVE.wk||0))+1,r:T('ranks')[Math.min(6,r.rp!=null?r.rp:(SAVE.wk||0))],wd:T('wdays')[clamp(r.day,1,5)-1]}),'main'):''}${btn('new',r?T('newRun'):T('start'),r?'':'main')}
   ${!firstVisit||QA?btn('pick',T('pickDay')):''}
   ${((SAVE.wk||0)>=1||(SAVE.rank||0)>=1)?btn('reset',T('resetRunBtn')):''}
-  ${firstVisit?btn('set',T('settings')):`<div class="row2">${btn('badge',T('badges'))}${btn('lb',T('lbBtn'))}</div>${btn('set',T('settings'))}`}${DESK?btn('quit',T('quitGame')):''}</div></div>${VER?`<p class="ver">v${VER}</p>`:''}`,{
+  ${firstVisit?btn('set',T('settings')):`${btn('badge',T('badges'))}${btn('set',T('settings'))}`}${DESK?btn('quit',T('quitGame')):''}</div></div>${VER?`<p class="ver">v${VER}</p>`:''}`,{
     cont:()=>{if(SAVE.jailRet){if(SAVE.jailRet.rp==null)SAVE.life=SAVE.jailRet.life;SAVE.jailRet=null;}beginDay(r.day,r.strikes,r.ease||0,r.wk,r.rp==null?null:r.rp);},new:()=>{delete SAVE.resume;SAVE.prolog=1;save();beginDay(1,0,0,null,null);},pick:()=>menuPick(),reset:()=>resetAsk(menuTitle),badge:()=>menuBadges(menuTitle),
     lb:()=>{const showLoc=()=>toast(T('lbBtn'),T('lbLocal',{s:num(SAVE.dailyBest||0)}));if(typeof TOSS!=='undefined'&&TOSS.openLeaderboard)TOSS.openLeaderboard().then(res=>{if(!res||!res.ok)showLoc();});else showLoc();},
     set:()=>menuSettings(menuTitle),quit:()=>{autoSave();DESK&&DESK.quit();}});
