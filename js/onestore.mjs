@@ -1,0 +1,261 @@
+import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk.min.js";
+
+// Official ONE store H5 Game SDK v1.2.0 integration
+// Placement IDs & SSV endpoint slots (fill in once ONEconsole issues Placement IDs):
+const PLACEMENT = {
+  rewarded: "",     // TODO: ONEconsole > 수익화 > 인앱 광고 리워드 비디오 Placement ID
+  interstitial: "", // TODO: ONEconsole > 수익화 > 인앱 광고 전면광고 Placement ID
+};
+const SSV_REWARD_CHECK_URL = ""; // TODO: 게임사 서버 SSV 포스트백 검증 API (선택/권장)
+
+const sdk = createSDK();
+
+const state = {
+  sdk,
+  inOneStore: false,
+  ready: false,
+  scriptsDone: false,
+  initDone: false,
+  ctx: {},
+  saveKey: "bnl_save_v1",
+  ringerSilent: false,
+  adsSupported: { rewarded: false, interstitial: false },
+  iapSupported: false,
+  readyWaiters: [],
+  progressPct: 0,
+};
+
+function setBootBar(pct) {
+  const fill = document.getElementById("osBootFill");
+  if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+}
+
+function applySafeArea(sa) {
+  if (!sa || typeof sa !== "object") return;
+  const r = document.documentElement.style;
+  if (typeof sa.top === "number") r.setProperty("--os-top", sa.top + "px");
+  if (typeof sa.right === "number") r.setProperty("--os-right", sa.right + "px");
+  if (typeof sa.bottom === "number") r.setProperty("--os-bottom", sa.bottom + "px");
+  if (typeof sa.left === "number") r.setProperty("--os-left", sa.left + "px");
+}
+
+function applySilent(silent) {
+  if (typeof silent !== "boolean") return;
+  state.ringerSilent = silent;
+  try {
+    if (typeof window.__osApplySilent === "function") window.__osApplySilent(silent);
+  } catch (_) {}
+}
+
+function applyOneStoreLang(info) {
+  const raw = (info && (info.userLanguage || info.locale)) || "";
+  if (!raw) return;
+  const lc = String(raw).toLowerCase();
+  const code = lc.startsWith("zh") ? "zh" : lc.startsWith("ko") ? "ko" : lc.startsWith("ja") ? "ja" : "en";
+  window.__osPreferredLang = code;
+}
+
+function revealGameScreen() {
+  if (state.ready) return;
+  state.ready = true;
+  const st = document.getElementById("stage");
+  if (st) st.hidden = false;
+  const bt = document.getElementById("osBoot");
+  if (bt) bt.classList.add("done");
+  try {
+    if (typeof window.resize === "function") window.resize();
+  } catch (_) {}
+  const q = state.readyWaiters.splice(0);
+  for (const fn of q) {
+    try { fn(); } catch (e) { console.error(e); }
+  }
+}
+
+function maybeFinishStart() {
+  if (!state.initDone || !state.scriptsDone || state.ready) return;
+  if (!state.inOneStore) {
+    revealGameScreen();
+    return;
+  }
+  try { sdk.setLoadingProgress(100); } catch (_) {}
+  setBootBar(100);
+  sdk.startGameAsync()
+    .then(() => {
+      // Feature checks are valid ONLY after init/start
+      state.adsSupported.rewarded = Boolean(PLACEMENT.rewarded) && sdk.ads.isSupported("rewarded");
+      state.adsSupported.interstitial = Boolean(PLACEMENT.interstitial) && sdk.ads.isSupported("interstitial");
+      state.iapSupported = sdk.iap.isSupported();
+      if (state.adsSupported.rewarded) {
+        sdk.ads.loadRewarded({ placementId: PLACEMENT.rewarded });
+      }
+      if (state.adsSupported.interstitial) {
+        sdk.ads.loadInterstitial({ placementId: PLACEMENT.interstitial });
+      }
+      // Expose game screen ONLY AFTER core.ready (startGameAsync resolved)!
+      revealGameScreen();
+    })
+    .catch((e) => {
+      console.error("startGameAsync failed", e && e.reason, e && e.message);
+      state.inOneStore = false;
+      revealGameScreen();
+    });
+}
+
+/* ── 1. Register lifecycle listeners BEFORE initializeAsync() ── */
+sdk.on("pause", () => {
+  // Idempotent pause for "background" | "ad" | "payment"
+  try {
+    if (typeof window.__osOnPause === "function") window.__osOnPause();
+  } catch (_) {}
+});
+
+sdk.on("resume", (e) => {
+  if (e && typeof e.ringerSilent === "boolean") applySilent(e.ringerSilent);
+  try {
+    if (typeof window.__osOnResume === "function") window.__osOnResume();
+  } catch (_) {}
+});
+
+sdk.on("exit", () => {
+  // Synchronous save within 0.5s ONLY — do NOT call sdk.quit() here!
+  try {
+    if (typeof window.__osOnExitSave === "function") window.__osOnExitSave();
+  } catch (_) {}
+});
+
+sdk.onBackPressed(() => {
+  // Must be synchronous (< 200ms). Return exact true if consumed, false for ONE store exit dialog.
+  try {
+    if (typeof window.onBackKey === "function") {
+      const r = window.onBackKey();
+      if (r === "exit") {
+        if (typeof window.__osOnExitSave === "function") window.__osOnExitSave();
+        return false;
+      }
+      return true;
+    }
+  } catch (_) {}
+  return false;
+});
+
+/* ── 2. Initialize SDK (sends core.getConfig) ── */
+setBootBar(10);
+sdk.initializeAsync()
+  .then((info) => {
+    if (info && info.err) {
+      // Unsupported environment (regular browser / non-ONE store): resolves with info.err
+      state.inOneStore = false;
+      state.initDone = true;
+      setBootBar(100);
+      maybeFinishStart();
+      return;
+    }
+    state.inOneStore = true;
+    state.ctx = info || {};
+    if (info && info.playerId) {
+      state.saveKey = "bnl_save_v1_" + info.playerId;
+      // Migrate anonymous local save once if player-keyed slot is empty
+      try {
+        if (!localStorage.getItem(state.saveKey)) {
+          const legacy = localStorage.getItem("bnl_save_v1");
+          if (legacy) localStorage.setItem(state.saveKey, legacy);
+        }
+      } catch (_) {}
+    }
+    applySafeArea(info && info.safeArea);
+    if (info && typeof info.ringerSilent === "boolean") applySilent(info.ringerSilent);
+    applyOneStoreLang(info);
+    state.initDone = true;
+    const p = Math.max(20, state.progressPct);
+    try { sdk.setLoadingProgress(p); } catch (_) {}
+    setBootBar(p);
+    maybeFinishStart();
+  })
+  .catch((e) => {
+    console.error("initializeAsync failed", e && e.reason, e && e.message);
+    state.inOneStore = false;
+    state.initDone = true;
+    maybeFinishStart();
+  });
+
+/* ── 3. Public bridge for boot.js / game.js / ui.js ── */
+window.ONESTORE = {
+  get inApp() { return state.inOneStore; },
+  get saveKey() { return state.saveKey; },
+  get ringerSilent() { return state.ringerSilent; },
+  get playerId() { return (state.ctx && state.ctx.playerId) || null; },
+  get userCountry() { return (state.ctx && state.ctx.userCountry) || null; },
+  canShowAd(kind) {
+    if (!state.inOneStore) return false;
+    return kind === "rewarded" ? state.adsSupported.rewarded : state.adsSupported.interstitial;
+  },
+  reportProgress(pct) {
+    const p = Math.max(state.progressPct, Math.min(99, Math.round(pct)));
+    state.progressPct = p;
+    setBootBar(p);
+    if (state.inOneStore && state.initDone && !state.ready) {
+      try { sdk.setLoadingProgress(p); } catch (_) {}
+    }
+  },
+  notifyScriptsLoaded() {
+    state.scriptsDone = true;
+    maybeFinishStart();
+  },
+  whenReady(fn) {
+    if (state.ready) fn();
+    else state.readyWaiters.push(fn);
+  },
+  quit() {
+    // Save synchronously BEFORE calling sdk.quit() because 'exit' does not fire on self-quit
+    try {
+      if (typeof window.__osOnExitSave === "function") window.__osOnExitSave();
+    } catch (_) {}
+    if (state.inOneStore) sdk.quit();
+  },
+  openExternal(url) {
+    if (state.inOneStore) return sdk.openDeeplink(url);
+    return Promise.reject({ reason: "platform_not_supported" });
+  },
+  async showRewarded(issueRequestId, confirmServerReward) {
+    if (!state.inOneStore || !PLACEMENT.rewarded || !sdk.ads.isSupported("rewarded")) {
+      return { ok: false, reason: "platform_not_supported" };
+    }
+    const requestId = typeof issueRequestId === "function"
+      ? await issueRequestId(state.ctx.playerId)
+      : ("req-" + (state.ctx.playerId || "anon") + "-" + Date.now());
+    const r = await sdk.ads.showRewardedAsync({
+      placementId: PLACEMENT.rewarded,
+      requestId,
+    });
+    // Preload next rewarded ad
+    try { sdk.ads.loadRewarded({ placementId: PLACEMENT.rewarded }); } catch (_) {}
+    // Policy: ONLY status === "rewarded" signals completion; SSV server postback confirms actual grant
+    if (r.status === "rewarded") {
+      if (typeof confirmServerReward === "function") {
+        const verified = await confirmServerReward(r.requestId || requestId);
+        return { ok: Boolean(verified), status: r.status, requestId: r.requestId || requestId };
+      }
+      if (SSV_REWARD_CHECK_URL) {
+        try {
+          const resp = await fetch(SSV_REWARD_CHECK_URL + "?requestId=" + encodeURIComponent(r.requestId || requestId));
+          const data = await resp.json();
+          return { ok: Boolean(data && data.granted), status: r.status, requestId: r.requestId || requestId };
+        } catch (_) {
+          return { ok: false, status: "ssv_pending", requestId: r.requestId || requestId };
+        }
+      }
+      return { ok: false, status: "ssv_unconfigured", requestId: r.requestId || requestId };
+    }
+    return { ok: false, status: r.status, reason: r.reason || r.status };
+  },
+  async showInterstitial() {
+    if (!state.inOneStore || !PLACEMENT.interstitial || !sdk.ads.isSupported("interstitial")) {
+      return { ok: false, reason: "platform_not_supported" };
+    }
+    const r = await sdk.ads.showInterstitialAsync({
+      placementId: PLACEMENT.interstitial,
+    });
+    try { sdk.ads.loadInterstitial({ placementId: PLACEMENT.interstitial }); } catch (_) {}
+    return { ok: r.status === "completed", status: r.status, reason: r.reason };
+  },
+};

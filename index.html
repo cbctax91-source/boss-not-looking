@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://h5sdk.onestore.net; connect-src 'self' https://*.onestore.net https://*.onestore.co.kr">
 <title>신입사원 살아남기</title>
 <link rel="icon" type="image/png" href="img/desk_duck.png">
 <link rel="preload" as="script" href="js/toss.js?v=20261202zj">
@@ -15,9 +15,10 @@
 @font-face{font-family:'FusionPixel12';src:url(fonts/FusionPixel12-zh_hans.woff2) format('woff2');font-display:block}@font-face{font-family:'FusionPixel12JA';src:url(fonts/FusionPixel12-ja.woff2) format('woff2');font-display:block}
 @font-face{font-family:'Galmuri11';src:url(fonts/Galmuri11.woff2) format('woff2');font-weight:400 600;font-display:block}
 @font-face{font-family:'Galmuri11';src:url(fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700 900;font-display:block}
-:root{--bg:#15171c;--ink:#f4f1ea;--dim:#a9b0bb;--gold:#f5c542;--red:#e5484d;--panel:rgba(20,22,28,.82)}
+:root{--bg:#15171c;--ink:#f4f1ea;--dim:#a9b0bb;--gold:#f5c542;--red:#e5484d;--panel:rgba(20,22,28,.82);--os-top:0px;--os-right:0px;--os-bottom:0px;--os-left:0px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;font-family:"Galmuri11","Malgun Gothic","Microsoft YaHei",sans-serif}
+html,body{margin:0;height:100%;height:100dvh;overscroll-behavior:none;padding:max(env(safe-area-inset-top),var(--os-top)) max(env(safe-area-inset-right),var(--os-right)) max(env(safe-area-inset-bottom),var(--os-bottom)) max(env(safe-area-inset-left),var(--os-left));background:var(--bg);color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;font-family:"Galmuri11","Malgun Gothic","Microsoft YaHei",sans-serif}
+#osBoot{position:fixed;inset:0;z-index:9998;background:#15171c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}#osBoot.done{display:none!important}#osBoot p{margin:0;font-size:15px;font-weight:700;color:#a9b0bb}#osBoot .osTrack{width:200px;height:6px;border-radius:3px;background:#2b313d;overflow:hidden}#osBoot .osFill{height:100%;width:0%;background:#f5c542;transition:width .15s}
 #stage{position:fixed;left:50%;top:50%;width:1280px;height:720px;transform-origin:50% 50%;overflow:hidden;background:#23272f}
 canvas{touch-action:none;position:absolute;inset:0;width:1280px;height:720px;display:block}
 #hud{position:absolute;left:0;right:0;top:0;height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:var(--panel);font-weight:700;font-size:16px;pointer-events:none;z-index:2}
@@ -194,13 +195,14 @@ html.phoneFrame #qaViewBar{top:14px;bottom:auto}
 @media (max-width:599px){#qaViewBar{display:none!important}}
 </style>
 </head>
-<body><div id="rot"></div>
-<div id="stage">
+<body><div id="osBoot"><p>출근 준비 중…</p><div class="osTrack"><div class="osFill" id="osBootFill"></div></div></div><div id="rot"></div>
+<div id="stage" hidden>
   <canvas id="cv"></canvas>
   <div id="hud" hidden><div id="hDay"></div><div class="mid"><div id="hScore"></div><div class="bar"><i id="hBar"></i></div><div class="bar wk" id="hWorkBar" hidden><i id="hWork"></i></div></div><div class="right"><div id="hExec" hidden></div><div id="hStrike"></div><button id="pauseBtn" aria-label="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.1 7.1 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.4 1.05.72 1.63.94l.36 2.54c.04.24.25.42.49.42h3.8c.24 0 .45-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.63-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2Z"/></svg></button></div></div>
   <div id="hint" hidden></div>
   <div id="ov"><div class="card" id="card"></div></div>
 </div>
-<script src="js/boot.js?v=20261202zj"></script>
+<script type="module" src="js/onestore.mjs?v=20261206os"></script>
+<script defer src="js/boot.js?v=20261206os"></script>
 </body>
 </html>

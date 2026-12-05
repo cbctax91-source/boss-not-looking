@@ -11,6 +11,7 @@ function defLangCode(){
     const raw=localStorage.getItem('bnl_save_v1');
     if(raw){const sv=JSON.parse(raw);if(sv&&sv.set&&sv.set.lang&&['ko','en','zh','ja'].includes(sv.set.lang))return sv.set.lang;}
   }catch(_){}
+  if(typeof window!=='undefined'&&window.__osPreferredLang&&['ko','en','zh','ja'].includes(window.__osPreferredLang))return window.__osPreferredLang;
   const nav=(navigator.language||'en').toLowerCase();
   return nav.startsWith('zh')?'zh':nav.startsWith('ko')?'ko':nav.startsWith('ja')?'ja':'en';
 }

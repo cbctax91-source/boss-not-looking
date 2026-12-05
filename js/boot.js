@@ -39,7 +39,19 @@
   }
 
   function loadStep(idx, attempt) {
-    if (idx >= STEPS.length) return;
+    if (idx >= STEPS.length) {
+      if (window.ONESTORE && typeof window.ONESTORE.notifyScriptsLoaded === 'function') {
+        window.ONESTORE.notifyScriptsLoaded();
+      } else {
+        // Fallback if CDN module failed to load (e.g. offline)
+        const st = document.getElementById('stage'); if (st) st.hidden = false;
+        const bt = document.getElementById('osBoot'); if (bt) bt.classList.add('done');
+      }
+      return;
+    }
+    if (window.ONESTORE && typeof window.ONESTORE.reportProgress === 'function') {
+      window.ONESTORE.reportProgress(15 + Math.round((idx / STEPS.length) * 80));
+    }
     const item = STEPS[idx];
     if (item.ready()) {
       loadStep(idx + 1, 0);

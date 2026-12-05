@@ -3,10 +3,11 @@ const DESK=window.desktop||null; // 윈도우판(일렉트론)에서만 있음
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()); // 안드로이드·iOS 네이티브 앱
 const QA=/[?&]qa\b/.test(location.search); // 시험용: 모든 날짜·시점 바로 고르기
 const SAVE_KEY='bnl_save_v1';
-if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
-function defLang(){const l=(new URLSearchParams(location.search).get('lang')||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
-const APP_VER='20261202zj',VER=APP_VER;
-const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스 저장소 우선, 없으면 브라우저 저장에서 옮겨 옴
+const osKey=()=>(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey)||SAVE_KEY;
+if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(osKey());localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
+function defLang(){const l=(new URLSearchParams(location.search).get('lang')||(typeof window!=='undefined'&&window.__osPreferredLang)||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
+const APP_VER='20261206os',VER=APP_VER;
+const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(osKey())||localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스·원스토어 playerId 저장소 우선
 const BOOT_AT=Date.now(); // 앱을 켠 뒤 7분은 전면 광고 없음
 const cleanSnap=()=>({fav:{},ev:0,evB:0,choiR:null,life:null,stayK:null});
 const makeSnap=o=>({fav:Object.assign({},o&&o.fav||{}),ev:(o&&o.ev)||0,evB:(o&&o.evB)||0,choiR:(o&&o.choiR)||null,life:o&&o.life?JSON.parse(JSON.stringify(o.life)):null,stayK:(o&&o.stayK)||null});
@@ -25,7 +26,8 @@ SAVE.wkSnap=SAVE.wkSnap||{};if(!SAVE.wkSnap[0])SAVE.wkSnap[0]=cleanSnap();if(!SA
 function autoSave(){if(S.day&&S.running&&!S.endless&&S.rp==null){if(!SAVE.run||SAVE.run.day!==S.day)SAVE.run={rp:null,day:S.day,strikes:S.strikes||0,ease:S.ease||0,wk:keepWk()};save();}} // 끄거나 백그라운드로 갈 때 그날 진행을 자동 저장
 if(!DESK){document.addEventListener('visibilitychange',()=>{if(document.hidden){autoSave();autoPause();}});window.addEventListener('pagehide',autoSave);}
 if(DESK&&DESK.onAskQuit)DESK.onAskQuit(()=>{autoSave();DESK.quit();});
-function save(){SAVE.bestWk=Math.max(SAVE.bestWk||0,SAVE.wk||0);const s=JSON.stringify(SAVE);try{if(DESK&&DESK.writeSave)DESK.writeSave(s);}catch(e){}if(typeof TOSS!=='undefined'&&TOSS.storage)try{TOSS.storage.set(SAVE_KEY,s);}catch(e){}try{localStorage.setItem(SAVE_KEY,s)}catch(e){}}
+function save(){SAVE.bestWk=Math.max(SAVE.bestWk||0,SAVE.wk||0);const s=JSON.stringify(SAVE);try{if(DESK&&DESK.writeSave)DESK.writeSave(s);}catch(e){}if(typeof TOSS!=='undefined'&&TOSS.storage)try{TOSS.storage.set(SAVE_KEY,s);}catch(e){}try{localStorage.setItem(osKey(),s)}catch(e){}}
+if(typeof window!=='undefined'){window.__osOnPause=()=>{try{autoSave();if(typeof autoPause==='function')autoPause();if(typeof BGM!=='undefined'&&BGM&&!BGM.paused)BGM.pause();}catch(_){}};window.__osOnResume=()=>{try{if(typeof bgmVol==='function')bgmVol();}catch(_){}};window.__osOnExitSave=()=>{try{autoSave();save();}catch(_){}};}
 LANG=SAVE.set.lang;
 
 function card(html,acts){
@@ -193,7 +195,7 @@ function failOT(caughtNow,again){ // 야근 실패: 자정까지 못 채움, 또
   S.running=false;S.hold=false;const sc=Math.floor(S.score);
   {
     if(!again){if(S.week){S.week.fails++;S.week.near+=S.near;}SAVE.run={rp:S.rp,day:S.day,strikes:1,ease:nextEase(),wk:keepWk()};save();}
-    const canAd=AD&&adReady.rewarded&&!S.revived&&!S.endless&&!CEO(),workOnly=!caughtNow&&!EMB()&&!WATCH()&&sc>=goal()&&!workOk();
+    const canAd=((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded')))&&!S.revived&&!S.endless&&!CEO(),workOnly=!caughtNow&&!EMB()&&!WATCH()&&sc>=goal()&&!workOk();
     card(`<h2>${T(EMB()?'failTitleE':WATCH()?'failTitleW':workOnly?'failTitleWork':'failTitle')}</h2><p class="big">${caughtNow?T(EMB()?'otCaughtE':WATCH()?'otCaughtW':'otCaught'):EMB()?T('hudScoreE',{s:embM(sc),g:embM(goal())}):workOnly?`${T('scoreLine',{s:num(sc),g:num(goal())})} · ${T('workLeft',{p:Math.ceil((1-S.work)*100)})}`:T(WATCH()?'scoreLineW':'scoreLine',{s:num(sc),g:num(goal())})}</p><p>${T(EMB()?'failLineE':WATCH()?'failLineW':workOnly?'failLineWork':'failLine')}</p>
     <p>${T('daysLine',{d:dayNo()-1,b:SAVE.best})}</p>${easeLine()}<div class="menu">${canAd?btn('ad',`${T('adOtWin')}<small>${T('adOtWinSub')}</small>`,'main'):''}${btn('go',T('retryDay',{d:dayNo()}),canAd?'':'main')}${S.day>1?btn('first',T('fromStart')):''}${btn('title',T('toTitle'))}</div>`,{ad:()=>adShow('rewarded',ok=>{if(!ok)return failOT(caughtNow,true);S.revived=true;S.strikes=Math.min(S.strikes||0,CFG.strikes-1);S.score=Math.max(S.score,goal());if(needWork())S.work=1;if(S.week){S.week.fails=Math.max(0,(S.week.fails||1)-1);S.week.near=Math.max(0,(S.week.near||0)-S.near);}endDay();}),go:()=>beginDay(S.day,1,nextEase(),SAVE.run?SAVE.run.wk:keepWk()),first:()=>beginDay(1,0,0,null,S.rp),title:()=>menuTitle()});
   }
@@ -512,6 +514,11 @@ const adReady={rewarded:false,inter:false};
 function adLoad(k){if(!AD)return;adReady[k]=false;(k==='rewarded'?AD.prepareRewardVideoAd({adId:AD_ID[k]}):AD.prepareInterstitial({adId:AD_ID[k]})).then(()=>{adReady[k]=true;}).catch(()=>{});}
 if(AD)AD.initialize().then(async()=>{try{const c=await AD.requestConsentInfo();if(c.status==='REQUIRED'&&c.isConsentFormAvailable)await AD.showConsentForm();const c2=await AD.requestConsentInfo();if(c2&&c2.canRequestAds===false)return;}catch(e){}adLoad('rewarded');adLoad('inter');}).catch(()=>{AD=null;}); // 동의 안 하면 광고를 부르지 않음
 async function adShow(k,done){ // 광고가 끝나면 done(보상을 받았는지). 광고가 준비 안 됐으면 기다리지 않고 바로 done(false)
+  if(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.inApp){
+    const R=k==='rewarded';if(!window.ONESTORE.canShowAd(R?'rewarded':'interstitial'))return done(false);
+    document.querySelectorAll('#card button').forEach(b=>b.disabled=true);
+    try{const res=R?await window.ONESTORE.showRewarded():await window.ONESTORE.showInterstitial();SAVE.lastAd=Date.now();save();setTimeout(()=>done(R?!!(res&&res.ok):false),R?300:0);}catch(_){done(false);}return;
+  }
   if(!AD||!adReady[k])return done(false);adReady[k]=false; /* 두 번 눌러도 한 번만 */document.querySelectorAll('#card button').forEach(b=>b.disabled=true); /* 광고 중 다른 단추 막기 */const R=k==='rewarded',hs=[];let got=false,ended=false,tm=0;
   const fin=()=>{if(ended)return;ended=true;SAVE.lastAd=Date.now();save();hs.forEach(h=>h.remove());adLoad(k);setTimeout(()=>done(got),R?300:0);};
   try{if(R)hs.push(await AD.addListener('onRewardedVideoAdReward',()=>{got=true;}));
@@ -534,7 +541,7 @@ function fired(again){
   if(EMB()){SAVE.jailRet={day:S.day,wk:keepWk(),rp:S.rp,life:stObj().life?JSON.parse(JSON.stringify(stObj().life)):null};SAVE.run={rp:S.rp,day:S.day,strikes:1,ease:nextEase(),wk:SAVE.jailRet.wk};save();return ending('jail');} // 횡령하다 세 번 들킴: 세무조사, 감옥(그날 아침으로 다시 할 수 있음)
   if(!again){ach('FIRED');
   if(S.week){S.week.fails++;S.week.near+=S.near;if(rank()>=6&&S.week.fails>=5){SAVE.seenEnd=true;SAVE.run=null;if(S.rp==null)SAVE.maxDay=1;save();return ending('ruin');}}} /* 사장 주 다섯 번째 쓰러짐: 금요일까지 기다리지 않고 바로 망함 */SAVE.run={rp:S.rp,day:S.day,strikes:0,ease:nextEase(),wk:keepWk()};save(); // 끄고 다시 켜도 그날부터(경고 0회)
-  const canAd=AD&&adReady.rewarded&&!S.revived,sc=Math.floor(S.score||0),prevG=goal(),ne=nextEase(),e0=S.ease;S.ease=ne;const rg=goal();S.ease=e0;
+  const canAd=((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded')))&&!S.revived,sc=Math.floor(S.score||0),prevG=goal(),ne=nextEase(),e0=S.ease;S.ease=ne;const rg=goal();S.ease=e0;
   const wd=(T('wdays')||[])[clamp((S.day||1)-1,0,4)]||S.day,short=!CEO()&&!EMB()?Math.max(0,prevG-sc):0,wp=needWork()&&S.work<1?Math.ceil((1-S.work)*100):0;
   const gapLn=[short?T('firedShort',{n:num(short)}):'',wp?T('firedWorkLeft',{p:wp}):'',S.bestGap<9?T('firedBestGap',{s:S.bestGap.toFixed(2)}):''].filter(Boolean).join(' · ');
   const fCondTxt=!CEO()&&rg<prevG?T('retryCondDrop',{wd,g0:EMB()?embM(prevG):num(prevG),g:EMB()?embM(rg):num(rg)}):T('retryCond',{wd,g:EMB()?embM(rg):num(rg)});
@@ -546,7 +553,7 @@ function fired(again){
   $('ov').classList.add('full');endPlay(fw==='hr'&&rank()<6?T('firedQH'):T('firedQ')[rank()>=6?2:rank()>=4?1:0],quick||again,1);
 }
 try{if(history&&history.replaceState&&!location.hash)history.replaceState({bnl:1},'');addEventListener('popstate',()=>{if(typeof window.onBackKey==='function'){const r=window.onBackKey();if(r==='exit'){exitAppAsk();try{history.pushState({bnl:1},'');}catch(_){}}else try{history.pushState({bnl:1},'');}catch(_){}}});}catch(_){}
-bootUI();
+if(typeof window!=='undefined'&&window.ONESTORE&&typeof window.ONESTORE.whenReady==='function'){window.ONESTORE.whenReady(()=>{try{const raw=localStorage.getItem(osKey());if(raw){const d=JSON.parse(raw);if(d&&typeof d==='object')Object.assign(SAVE,d);}if(window.__osPreferredLang&&!localStorage.getItem(osKey()))SAVE.set.lang=window.__osPreferredLang;}catch(_){}bootUI();});}else bootUI();
 
 // ---------- 시험 모드 단축키 (시험모드로_실행.cmd 로 켰을 때만. 플레이어 판에는 안 나옴) ----------
 if(QA)(()=>{
