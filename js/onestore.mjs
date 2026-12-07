@@ -6,7 +6,7 @@ const PLACEMENT = {
   rewarded: "xTFZF-T863-ZTR6-884W",     // ONEconsole > 수익화 > 인앱 광고 리워드 비디오 상용 ID
   interstitial: "xZ36N-4M4A-S4ZD-JYHZ", // ONEconsole > 수익화 > 인앱 광고 전면광고 상용 ID
 };
-const SSV_REWARD_CHECK_URL = ""; // Set to "https://<worker>.workers.dev/onestore/reward-ad/check" once SSV Worker is deployed
+const SSV_REWARD_CHECK_URL = "https://boss-not-looking-ssv.cbctax91.workers.dev/onestore/reward-ad/check";
 
 const sdk = createSDK();
 
@@ -221,9 +221,12 @@ window.ONESTORE = {
     if (!state.inOneStore || !PLACEMENT.rewarded || !sdk.ads.isSupported("rewarded")) {
       return { ok: false, reason: "platform_not_supported" };
     }
+    const uid = (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function")
+      ? crypto.randomUUID()
+      : (Date.now() + "-" + Math.random().toString(36).slice(2, 10));
     const requestId = typeof issueRequestId === "function"
       ? await issueRequestId(state.ctx.playerId)
-      : ("req-" + (state.ctx.playerId || "anon") + "-" + Date.now());
+      : ("req-" + (state.ctx.playerId || "anon") + "-" + uid);
     const r = await sdk.ads.showRewardedAsync({
       placementId: PLACEMENT.rewarded,
       requestId,
