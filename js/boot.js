@@ -1,5 +1,5 @@
 (() => {
-  const VER = '20261207os8';
+  const VER = '20261207os9';
   if (typeof window !== 'undefined') window.__BNL_VER__ = VER;
   const MAX_RETRIES = 3;
   const STEPS = [

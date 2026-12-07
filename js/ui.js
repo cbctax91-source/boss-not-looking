@@ -6,9 +6,9 @@ const SAVE_KEY='bnl_save_v1';
 const osKey=()=>(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey)||SAVE_KEY;
 if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(osKey());localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
 function defLang(){const l=(new URLSearchParams(location.search).get('lang')||(typeof window!=='undefined'&&window.__osPreferredLang)||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
-const APP_VER='20261207os8',VER=APP_VER;
+const APP_VER='20261207os9',VER=APP_VER;
 const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(osKey())||localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스·원스토어 playerId 저장소 우선
-const BOOT_AT=Date.now(); // 앱을 켠 뒤 7분은 전면 광고 없음
+const BOOT_AT=Date.now();let LAST_REW_AT=0; // 앱 실행 후 2분·전면 3분 간격·보상형 직후 90초 유예
 const cleanSnap=()=>({fav:{},ev:0,evB:0,choiR:null,life:null,stayK:null});
 const makeSnap=o=>({fav:Object.assign({},o&&o.fav||{}),ev:(o&&o.ev)||0,evB:(o&&o.evB)||0,choiR:(o&&o.choiR)||null,life:o&&o.life?JSON.parse(JSON.stringify(o.life)):null,stayK:(o&&o.stayK)||null});
 const applySnap=(dst,sn)=>{const p=makeSnap(sn);dst.fav=p.fav;dst.ev=p.ev;dst.evB=p.evB;dst.choiR=p.choiR;dst.life=p.life;dst.stayK=p.stayK;};
@@ -183,7 +183,7 @@ function endDay(){if(S.affToday&&S.week&&!S.ot&&!S.endless&&!S.dateShown&&Math.f
     const nextLbl=S.day>=1&&S.day<5&&T('wdays')&&T('wdays')[S.day]?T('nextDayW',{wd:T('wdays')[S.day]}):T('nextDay');
     const dCard=()=>card(`<div class="dayEnd"><div class="dayHead"><h2>${S.ot?T('outLate',{c:clock()}):T('outOnTime')}</h2>${kt?`<i class="kStamp t${kt}">${T(kt===3?'kStamp3':kt===2?'kStamp2':'kStamp')}</i>`:''}</div>${SAVE.streak?`<span class="streakChip">${T('streakBadge',{n:SAVE.streak})}</span>`:''}<p class="big">${CEO()?T('corpLine',{p:Math.round(S.corp)}):(EMB()?T('hudScoreE',{s:embM(sc),g:embM(gNow)}):T(WATCH()?'scoreLineW':'scoreLine',{s:num(sc),g:num(gNow)}))}</p>
     <div class="dstat">${st.map(([v,l,c])=>`<div class="${c}"><b>${v}</b><small>${l}</small></div>`).join('')}</div>${statusPanel(true)}${kt>=2&&!CEO()&&!S.endless?`<p class="good">${T(kt===3?'stampPerk3':'stampPerk2')}</p>`:''}${clean?`<p class="good">${T('cleanDay').replace(/^\s*·\s*/,'')}</p>`:''}${d1Forgive?`<p class="good">${T('d1Forgive',{n:S.caughtDay})}</p>`:''}${over?`<p>${T('xpLine',{x:num(over),t:num(SAVE.xp||0),n:num(CFG.xpNeed)})}</p>`:''}
-    ${promoCdHtml()}${nearBadgesHtml()}</div><div class="menu">${nx?`<p class="stickyTmr">${nx.split('<br>')[0]}</p>`:''}${btn('go',nextLbl,'main')}</div>`,{go:()=>{const md=(SAVE.medalQ||[]).length;medalGate(()=>{const nx=()=>beginDay(S.day+1,S.strikes,0,S.week);if(!md&&wkIx()>0&&Date.now()-Math.max(SAVE.lastAd||0,BOOT_AT)>420000)adShow('inter',nx);else nx(); /* 1주차엔 전면 광고 없음, 7분 간격 */});}});dCard();flushToast(); // 훈장 받은 순간 뒤엔 광고 없음
+    ${promoCdHtml()}${nearBadgesHtml()}</div><div class="menu">${nx?`<p class="stickyTmr">${nx.split('<br>')[0]}</p>`:''}${btn('go',nextLbl,'main')}</div>`,{go:()=>{const md=(SAVE.medalQ||[]).length;medalGate(()=>{const nx=()=>beginDay(S.day+1,S.strikes,0,S.week),now=Date.now();if(!md&&(wkIx()>0||S.day>=3)&&now-BOOT_AT>120000&&now-(SAVE.lastAd||0)>180000&&now-LAST_REW_AT>90000)adShow('inter',nx);else nx(); /* 1주차 3일차부터, 3분 간격(보상형 직후 90초 유예) */});}});dCard();flushToast(); // 훈장 받은 순간 뒤엔 광고 없음
   }else if(!S.ot){
     const sup=EMB()?T('endWho').tax:WATCH()?(rank()>=6?T('bigSh'):T('endWho')[rank()>=5&&!ousted()?'boss':'exec']):T('endWho')[NSUP()]; // 상사보다 먼저 못 나감
     const workOnly=!EMB()&&!WATCH()&&sc>=goal()&&!workOk();
@@ -195,7 +195,7 @@ function failOT(caughtNow,again){ // 야근 실패: 자정까지 못 채움, 또
   S.running=false;S.hold=false;const sc=Math.floor(S.score);
   {
     if(!again){if(S.week){S.week.fails++;S.week.near+=S.near;}SAVE.run={rp:S.rp,day:S.day,strikes:1,ease:nextEase(),wk:keepWk()};save();}
-    const canAd=((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded')))&&!S.revived&&!S.endless&&!CEO(),workOnly=!caughtNow&&!EMB()&&!WATCH()&&sc>=goal()&&!workOk();
+    const canAd=((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded')))&&!S.endless&&!CEO(),workOnly=!caughtNow&&!EMB()&&!WATCH()&&sc>=goal()&&!workOk();
     card(`<h2>${T(EMB()?'failTitleE':WATCH()?'failTitleW':workOnly?'failTitleWork':'failTitle')}</h2><p class="big">${caughtNow?T(EMB()?'otCaughtE':WATCH()?'otCaughtW':'otCaught'):EMB()?T('hudScoreE',{s:embM(sc),g:embM(goal())}):workOnly?`${T('scoreLine',{s:num(sc),g:num(goal())})} · ${T('workLeft',{p:Math.ceil((1-S.work)*100)})}`:T(WATCH()?'scoreLineW':'scoreLine',{s:num(sc),g:num(goal())})}</p><p>${T(EMB()?'failLineE':WATCH()?'failLineW':workOnly?'failLineWork':'failLine')}</p>
     <p>${T('daysLine',{d:dayNo()-1,b:SAVE.best})}</p>${easeLine()}<div class="menu">${canAd?btn('ad',`${T('adOtWin')}<small>${T('adOtWinSub')}</small>`,'main'):''}${btn('go',T('retryDay',{d:dayNo()}),canAd?'':'main')}${S.day>1?btn('first',T('fromStart')):''}${btn('title',T('toTitle'))}</div>`,{ad:()=>adShow('rewarded',ok=>{if(!ok)return failOT(caughtNow,true);S.revived=true;S.strikes=Math.min(S.strikes||0,CFG.strikes-1);S.score=Math.max(S.score,goal());if(needWork())S.work=1;if(S.week){S.week.fails=Math.max(0,(S.week.fails||1)-1);S.week.near=Math.max(0,(S.week.near||0)-S.near);}endDay();}),go:()=>beginDay(S.day,1,nextEase(),SAVE.run?SAVE.run.wk:keepWk()),first:()=>beginDay(1,0,0,null,S.rp),title:()=>menuTitle()});
   }
@@ -517,10 +517,10 @@ async function adShow(k,done){ // 광고가 끝나면 done(보상을 받았는�
   if(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.inApp){
     const R=k==='rewarded';if(!window.ONESTORE.canShowAd(R?'rewarded':'interstitial'))return done(false);
     document.querySelectorAll('#card button').forEach(b=>b.disabled=true);
-    try{const res=R?await window.ONESTORE.showRewarded():await window.ONESTORE.showInterstitial();const ok=R?!!(res&&res.ok):false;if(res&&(ok||res.status==='completed'||res.status==='rewarded')){SAVE.lastAd=Date.now();save();}setTimeout(()=>{done(ok);if(R&&!ok&&typeof toast==='function')toast(T('title'),T(res&&res.status==='dismissed'?'adDismissed':'adNoFill'));},R?150:0);}catch(_){done(false);}return;
+    try{const res=R?await window.ONESTORE.showRewarded():await window.ONESTORE.showInterstitial();const ok=R?!!(res&&res.ok):false;if(R&&ok)LAST_REW_AT=Date.now();else if(!R&&res&&res.status==='completed'){SAVE.lastAd=Date.now();save();}setTimeout(()=>{done(ok);if(R&&!ok&&typeof toast==='function')toast(T('title'),T(res&&res.status==='dismissed'?'adDismissed':'adNoFill'));},R?150:0);}catch(_){done(false);}return;
   }
   if(!AD||!adReady[k])return done(false);adReady[k]=false; /* 두 번 눌러도 한 번만 */document.querySelectorAll('#card button').forEach(b=>b.disabled=true); /* 광고 중 다른 단추 막기 */const R=k==='rewarded',hs=[];let got=false,ended=false,tm=0;
-  const fin=()=>{if(ended)return;ended=true;SAVE.lastAd=Date.now();save();hs.forEach(h=>h.remove());adLoad(k);setTimeout(()=>done(got),R?300:0);};
+  const fin=()=>{if(ended)return;ended=true;if(R){if(got)LAST_REW_AT=Date.now();}else{SAVE.lastAd=Date.now();save();}hs.forEach(h=>h.remove());adLoad(k);setTimeout(()=>done(got),R?300:0);};
   try{if(R)hs.push(await AD.addListener('onRewardedVideoAdReward',()=>{got=true;}));
     for(const ev of R?['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']:['interstitialAdDismissed','interstitialAdFailedToShow'])hs.push(await AD.addListener(ev,fin));
     hs.push(await AD.addListener(R?'onRewardedVideoAdShowed':'interstitialAdShowed',()=>{clearTimeout(tm);tm=setTimeout(fin,300000);})); /* 광고가 떴으면 끝까지 기다림 */
@@ -546,7 +546,7 @@ function fired(again){
   if(EMB()){SAVE.jailRet={day:S.day,wk:keepWk(),rp:S.rp,life:stObj().life?JSON.parse(JSON.stringify(stObj().life)):null};SAVE.run={rp:S.rp,day:S.day,strikes:1,ease:nextEase(),wk:SAVE.jailRet.wk};save();return ending('jail');} // 횡령하다 세 번 들킴: 세무조사, 감옥(그날 아침으로 다시 할 수 있음)
   if(!again){ach('FIRED');
   if(S.week){S.week.fails++;S.week.near+=S.near;if(rank()>=6&&S.week.fails>=5){SAVE.seenEnd=true;SAVE.run=null;if(S.rp==null)SAVE.maxDay=1;save();return ending('ruin');}}} /* 사장 주 다섯 번째 쓰러짐: 금요일까지 기다리지 않고 바로 망함 */SAVE.run={rp:S.rp,day:S.day,strikes:0,ease:nextEase(),wk:keepWk()};save(); // 끄고 다시 켜도 그날부터(경고 0회)
-  const canAd=((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded')))&&!S.revived,sc=Math.floor(S.score||0),prevG=goal(),ne=nextEase(),e0=S.ease;S.ease=ne;const rg=goal();S.ease=e0;
+  const canAd=!!((AD&&adReady.rewarded)||(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.canShowAd('rewarded'))),sc=Math.floor(S.score||0),prevG=goal(),ne=nextEase(),e0=S.ease;S.ease=ne;const rg=goal();S.ease=e0;
   const wd=(T('wdays')||[])[clamp((S.day||1)-1,0,4)]||S.day,short=!CEO()&&!EMB()?Math.max(0,prevG-sc):0,wp=needWork()&&S.work<1?Math.ceil((1-S.work)*100):0;
   const gapLn=[short?T('firedShort',{n:num(short)}):'',wp?T('firedWorkLeft',{p:wp}):'',S.bestGap<9?T('firedBestGap',{s:S.bestGap.toFixed(2)}):''].filter(Boolean).join(' · ');
   const fCondTxt=!CEO()&&rg<prevG?T('retryCondDrop',{wd,g0:EMB()?embM(prevG):num(prevG),g:EMB()?embM(rg):num(rg)}):T('retryCond',{wd,g:EMB()?embM(rg):num(rg)});
