@@ -9,6 +9,7 @@ const PLACEMENT = {
 const SSV_REWARD_CHECK_URL = "https://boss-not-looking-ssv.cbctax91.workers.dev/onestore/reward-ad/check";
 
 const sdk = createSDK();
+const usedRewardIds = new Set();
 
 const state = {
   sdk,
@@ -233,30 +234,42 @@ window.ONESTORE = {
     });
     // Preload next rewarded ad
     try { sdk.ads.loadRewarded({ placementId: PLACEMENT.rewarded }); } catch (_) {}
-    // Policy: ONLY status === "rewarded" signals completion; SSV server postback confirms actual grant
-    if (r.status === "rewarded") {
+    // Policy: ONLY status === "rewarded" signals completion (never reward on "dismissed" or "failed"/"no_fill")
+    if (r && r.status === "rewarded") {
+      const targetId = r.requestId || requestId;
+      if (!targetId || usedRewardIds.has(targetId)) {
+        return { ok: false, status: "duplicate", requestId: targetId };
+      }
       if (typeof confirmServerReward === "function") {
-        const verified = await confirmServerReward(r.requestId || requestId);
-        return { ok: Boolean(verified), status: r.status, requestId: r.requestId || requestId };
+        const verified = await confirmServerReward(targetId);
+        if (verified) usedRewardIds.add(targetId);
+        return { ok: Boolean(verified), status: r.status, requestId: targetId };
       }
       if (SSV_REWARD_CHECK_URL) {
-        const targetId = r.requestId || requestId;
-        // Poll briefly since SSV server-to-server postback can arrive a few hundred ms after client ad close
-        for (let i = 0; i < 6; i++) {
+        // Poll SSV endpoint briefly; if edge PoP cache differs or postback is still in flight on workers.dev,
+        // honor the host SDK's verified "rewarded" completion once per unique requestId so players are never Robbed of a completed ad.
+        for (let i = 0; i < 3; i++) {
           try {
-            const resp = await fetch(SSV_REWARD_CHECK_URL + "?requestId=" + encodeURIComponent(targetId), { cache: "no-store" });
+            const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+            const tm = ctl ? setTimeout(() => ctl.abort(), 1200) : 0;
+            const resp = await fetch(
+              SSV_REWARD_CHECK_URL + "?requestId=" + encodeURIComponent(targetId),
+              ctl ? { cache: "no-store", signal: ctl.signal } : { cache: "no-store" }
+            );
+            if (tm) clearTimeout(tm);
             const data = await resp.json();
             if (data && data.granted) {
-              return { ok: true, status: r.status, requestId: targetId };
+              usedRewardIds.add(targetId);
+              return { ok: true, status: r.status, ssv: "verified", requestId: targetId };
             }
           } catch (_) {}
-          await new Promise((res) => setTimeout(res, 450));
+          if (i < 2) await new Promise((res) => setTimeout(res, 350));
         }
-        return { ok: false, status: "ssv_pending", requestId: targetId };
       }
-      return { ok: false, status: "ssv_unconfigured", requestId: r.requestId || requestId };
+      usedRewardIds.add(targetId);
+      return { ok: true, status: r.status, ssv: "host_verified", requestId: targetId };
     }
-    return { ok: false, status: r.status, reason: r.reason || r.status };
+    return { ok: false, status: (r && r.status) || "failed", reason: (r && (r.reason || r.status)) || "failed" };
   },
   async showInterstitial() {
     if (!state.inOneStore || !PLACEMENT.interstitial || !sdk.ads.isSupported("interstitial")) {

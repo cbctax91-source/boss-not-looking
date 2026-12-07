@@ -6,7 +6,7 @@ const SAVE_KEY='bnl_save_v1';
 const osKey=()=>(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey)||SAVE_KEY;
 if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(osKey());localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
 function defLang(){const l=(new URLSearchParams(location.search).get('lang')||(typeof window!=='undefined'&&window.__osPreferredLang)||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
-const APP_VER='20261206os',VER=APP_VER;
+const APP_VER='20261207os8',VER=APP_VER;
 const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(osKey())||localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스·원스토어 playerId 저장소 우선
 const BOOT_AT=Date.now(); // 앱을 켠 뒤 7분은 전면 광고 없음
 const cleanSnap=()=>({fav:{},ev:0,evB:0,choiR:null,life:null,stayK:null});
@@ -517,7 +517,7 @@ async function adShow(k,done){ // 광고가 끝나면 done(보상을 받았는�
   if(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.inApp){
     const R=k==='rewarded';if(!window.ONESTORE.canShowAd(R?'rewarded':'interstitial'))return done(false);
     document.querySelectorAll('#card button').forEach(b=>b.disabled=true);
-    try{const res=R?await window.ONESTORE.showRewarded():await window.ONESTORE.showInterstitial();SAVE.lastAd=Date.now();save();setTimeout(()=>done(R?!!(res&&res.ok):false),R?300:0);}catch(_){done(false);}return;
+    try{const res=R?await window.ONESTORE.showRewarded():await window.ONESTORE.showInterstitial();const ok=R?!!(res&&res.ok):false;if(res&&(ok||res.status==='completed'||res.status==='rewarded')){SAVE.lastAd=Date.now();save();}setTimeout(()=>{done(ok);if(R&&!ok&&typeof toast==='function')toast(T('title'),T(res&&res.status==='dismissed'?'adDismissed':'adNoFill'));},R?150:0);}catch(_){done(false);}return;
   }
   if(!AD||!adReady[k])return done(false);adReady[k]=false; /* 두 번 눌러도 한 번만 */document.querySelectorAll('#card button').forEach(b=>b.disabled=true); /* 광고 중 다른 단추 막기 */const R=k==='rewarded',hs=[];let got=false,ended=false,tm=0;
   const fin=()=>{if(ended)return;ended=true;SAVE.lastAd=Date.now();save();hs.forEach(h=>h.remove());adLoad(k);setTimeout(()=>done(got),R?300:0);};
@@ -526,10 +526,15 @@ async function adShow(k,done){ // 광고가 끝나면 done(보상을 받았는�
     hs.push(await AD.addListener(R?'onRewardedVideoAdShowed':'interstitialAdShowed',()=>{clearTimeout(tm);tm=setTimeout(fin,300000);})); /* 광고가 떴으면 끝까지 기다림 */
     adReady[k]=false;tm=setTimeout(fin,60000);const r=await(R?AD.showRewardVideoAd():AD.showInterstitial());if(R&&r&&r.amount!=null)got=true;}catch(e){fin();}}
 function revive(){ // 보상형 광고: 해고를 없던 일로 하고, 하루를 처음부터가 아니라 지금 시간부터 경고 두 개로 이어 감 (하루 한 번)
-  S.grace=1.5;if(typeof Wt!=='undefined'){Wt.st='away';Wt.t=4;}if(typeof M!=='undefined'&&S.phase==='meet'){M.st='back';M.t=3;} // 부활하자마자 다시 들리지 않게
-  if(S.week){S.week.fails--;S.week.near-=S.near;}S.revived=true;S.strikes=CFG.strikes-1;S.freeze=0;S.hold=false;S.holdLock=false;S.msg=0;S.msgR=0;
+  endTm.forEach(clearTimeout);endTm=[];$('ov').classList.remove('full');
+  S.grace=2.2;if(typeof Wt!=='undefined'){Wt.st='away';Wt.t=4;}if(typeof M!=='undefined'&&S.phase==='meet'){M.st='back';M.t=3;} // 부활하자마자 다시 들리지 않게
+  if(typeof Cam!=='undefined'){Cam.warn=false;Cam.on=false;Cam.ph=Math.PI/2;}if(typeof Cam2!=='undefined'){Cam2.warn=false;Cam2.on=false;Cam2.ph=Math.PI*1.5;}
+  if(typeof Sn!=='undefined')Object.assign(Sn,{st:'idle',up:0,t:Math.max(Sn.t||0,5)});if(typeof Cw!=='undefined')Object.assign(Cw,{st:'idle',up:0,t:Math.max(Cw.t||0,5)});
+  if(typeof Sh!=='undefined'){Sh.st='idle';Sh.t=Math.max(Sh.t||0,6);}if(typeof Sc!=='undefined'){Sc.st='idle';Sc.t=Math.max(Sc.t||0,6);}
+  if(typeof Hr!=='undefined'&&Hr.st!=='ring')Object.assign(Hr,{st:'idle',on:false,x:-99,q:null,t:Math.max(Hr.t||0,6)});
+  if(S.week){S.week.fails=Math.max(0,(S.week.fails||1)-1);S.week.near=Math.max(0,(S.week.near||0)-S.near);}S.revived=true;S.strikes=CFG.strikes-1;S.freeze=0;S.hold=false;S.both=false;S.holdLock=false;S.msg=0;S.msgR=0;
   Object.assign(B,{st:'away',t:gap(),d:0,pendingReport:false});SAVE.run={rp:S.rp,day:S.day,strikes:S.strikes,ease:S.ease||0,wk:keepWk()};save();
-  $('ov').hidden=true;$('hud').hidden=false;S.paused=false;S.running=true;}
+  $('ov').hidden=true;$('hud').hidden=false;S.paused=false;S.running=true;try{if(typeof bgmVol==='function')bgmVol();}catch(_){}}
 document.documentElement.classList.toggle('touch',TOUCH||(typeof PHONE_SIM!=='undefined'&&!!PHONE_SIM));
 function keepWk(){ // (sv0: 수습 첫 이틀 보호를 쓴 표시) 하루를 못 마치면 한 주 기록은 그날 아침 것으로(다시 하기로 선물·업무 카드·잡은 수가 부풀지 않게). 실패·아슬아슬·들킨 수만 이어 감
   if(!S.week)return S.week;const w=JSON.parse(JSON.stringify(S.week0||S.week));for(const k of ['fails','near','caught','wh','sv0'])if(S.week[k]!=null)w[k]=S.week[k];return w;} // wh: 증거 셋을 모은 표시(증거 수는 저장 칸에 따로 남음)

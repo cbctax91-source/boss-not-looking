@@ -104,7 +104,8 @@ const SUP=()=>rank()<2?'senior':rank()<4?(busted()?'son':'manager'):'boss'; // �
 const NSUP=()=>rank()<2?'senior':rank()<4&&!busted()?'manager':'hr'; // 야근 때 남는 사람(사장님은 퇴근)
 const SKW=[['drama','shop','chat','game','stock','sports'],['shop','game','drama','chat','sports'],['stock','drama','sports','chat','trip'],['trip','stock','sports','drama','chat']]; // 주차별 모니터 딴짓(PC 전용)
 const skList=()=>S.ot||S.endless?['drama','shop','chat','game','stock','sports','trip']:wkIx()>0?SKW[Math.min(3,wkIx())]:SKW[0].filter(k=>S.day>=({game:2,stock:3,sports:4}[k]||1)); // 날이 갈수록 딴짓 화면이 늘어남
-function pool(){if(S.ot)return['walk','walk','fake'];/* 밤에는 사장님 퇴근, 김 부장만 남음 */if(meet()){const p=['window','window','cleaner'];if(gDay()>=6)p.push('son');return p;}const p=['walk','walk','window'];if(gDay()>=2)p.push('sneak','sneak','cleaner','pass');if(gDay()>=3)p.push('fake');if(gDay()>=5)p.push('fake');if(gDay()>=6)p.push('son','son');if(rank()>=5&&!ousted())p.push('window','window'); /* 부사장: 사장님이 견제 */const fm=fav('manager');if(fm>=2&&p.includes('sneak'))p.splice(p.indexOf('sneak'),1);else if(fm<=-2)p.push('sneak'); /* 김 부장 눈에 들면 덜 찾아오고, 찍히면 더 옴 */return p.map(k=>(k==='sneak'&&(busted()||rank()>=4))||(k==='window'&&ousted())?'walk':k==='son'&&rank()>=5?'pass':k);} /* 나보다 아랫사람이 된 사람은 거울 속 감시에서 빠짐 */
+const nearCut=(buf=12)=>!S.ot&&!S.endless&&!S.phase&&((!isD1()&&S.time>=30-buf&&S.time<30)||(amMeet()&&S.time>=10-buf&&S.time<10)||(pmMeet()&&S.time>=60-buf&&S.time<60)||S.time>=dayLenNow()-buf); // 점심·회의·퇴근 직전엔 청소 아주머니 귀띔이 잘리지 않게 등장 제한
+function pool(){if(S.ot)return['walk','walk','fake'];/* 밤에는 사장님 퇴근, 김 부장만 남음 */if(meet()){const p=['window','window'];if(!nearCut(12))p.push('cleaner');if(gDay()>=6)p.push('son');return p;}const p=['walk','walk','window'];if(gDay()>=2){p.push('sneak','sneak','pass');if(!nearCut(12))p.push('cleaner');}if(gDay()>=3)p.push('fake');if(gDay()>=5)p.push('fake');if(gDay()>=6)p.push('son','son');if(rank()>=5&&!ousted())p.push('window','window'); /* 부사장: 사장님이 견제 */const fm=fav('manager');if(fm>=2&&p.includes('sneak'))p.splice(p.indexOf('sneak'),1);else if(fm<=-2)p.push('sneak'); /* 김 부장 눈에 들면 덜 찾아오고, 찍히면 더 옴 */return p.map(k=>(k==='sneak'&&(busted()||rank()>=4))||(k==='window'&&ousted())?'walk':k==='son'&&rank()>=5?'pass':k);} /* 나보다 아랫사람이 된 사람은 거울 속 감시에서 빠짐 */
 function fx(txt,x,y,o={}){S.fx.push(Object.assign({txt,x,y,age:0,life:.9,col:'#fff',sz:20,rise:30},o));}
 function penNote(txt,delta){S.penNote={txt:String(txt||''),delta:String(delta||''),until:(S.clk||0)+2.4};}
 function burstFx(x,y,col='#ffd54a',n=12){const cols=[col,'#fff3b0','#ff8fb1','#7dffb0'];for(let i=0;i<n;i++){const a=Math.PI*2*i/n+rand(-.25,.25),sp=rand(90,260);(S.pts||(S.pts=[])).push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-70,age:0,life:rand(.45,.85),sz:rand(5,9),col:cols[i%cols.length]});}}
@@ -140,10 +141,10 @@ function startEvent(k){ // 거울 속: walk 걸어와서 봄, fake 가다 말고
 // 거울 속 가로 위치(0=왼쪽 끝, 1=오른쪽 끝): 왼쪽 문 .1, 내 뒤 .5, 오른쪽 밖 1.12
 function mirU(){const a=B.from==='R'?1.12:.1,z=B.from==='R'?.1:1.12,d=B.d;if(B.kind==='pass')return a+(z-a)*d;return B.st==='out'&&B.cross?.5+(z-.5)*(1-d):a+(.5-a)*d;}
 const flip=()=>{S.at[B.who]=B.from==='R'?'L':'R';}; // 지나가서 반대쪽에 가 있음
-const sees=by=>S.hold&&!(S.mode==='phone'&&(by==='window'||by==='share')); // 폰은 사장실 창문·화면 공유에선 안 보임
+const sees=by=>S.hold&&(by==='window'?(S.mode==='phone'||S.both):by==='share'?(S.mode==='mon'||S.both):true); // 사장실 창문(정면)엔 모니터가 가려져 안전·폰만 들킴, 화면 공유엔 폰이 안전·모니터만 들킴
 const bossBy=()=>B.kind==='window'?'window':'boss';
 function warnStart(){B.heldAtWarn=sees(bossBy());B.multAtWarn=combo();if(TOUCH)vib(40);}
-function watchStart(){if(sees(bossBy()))return caught();if(B.heldAtWarn)nearMiss(B.multAtWarn);if(B.kind==='report'&&S.snRep){const w=S.snRep;S.snRep=false;prank(w);}}
+function watchStart(){if(sees(bossBy()))return caught(bossBy());if(B.heldAtWarn)nearMiss(B.multAtWarn);if(B.kind==='report'&&S.snRep){const w=S.snRep;S.snRep=false;prank(w);}}
 function prank(w){ // 박 주임이 일렀는데 와 보니 일하고 있음: 헛신고로 박 주임이 혼나고 한동안 못 엿봄
   Object.assign(w==='cw'?Cw:Sn,{st:'down',up:1,long:true,good:false,bubble:2.4,say:T('snSulk')});ach('PRANK');S.score+=CFG.prankBonus;SND.up(4);const l=L();
   S.shake=Math.max(S.shake,.3);S.flash=.9;S.slow=Math.max(S.slow,.45);burstFx(W/2,l.monY+l.monH*.35,'#ffd54a',14);
@@ -187,12 +188,12 @@ function nearMiss(m){
   fx(T('margin',{s:gapT.toFixed(2)}),W/2,98,{sz:15,col:'#e8edf7',life:1.05,rise:10});
 }
 function caught(by,lax){
-  if(S.grace>0||S.freeze>0)return;if(!(wkIx()===0&&S.day===1))S.firstWatchDone=true;if(by==='meet')S.mtC=1;S.snRep=false;S.laxC=lax===1;S.lunchC=by==='lunch';if(by==='lunch'){LG.st='eat';LG.ask=false;LG.t=rand(...CFG.lgGap);}S.selfC=lax===2||lax===3;S.docC=lax===3;S.caughtPh=S.mode==='phone'&&!S.phase; /* 3: 횡령 주 서류를 들킴 */if(lax===2&&S.week)S.week.self=(S.week.self||0)+1; /* 1: 부하 관리 소홀, 2: 감시하는 직급인 내가 딴짓하다 걸림 */
-  if(!lax&&rank()===0&&S.day<=2&&!S.endless&&S.rp==null&&S.strikes+(S.both?2:1)>=CFG.strikes&&S.week&&!S.week.sv0){S.week.sv0=1;S.grace=1.2;S.hold=false;S.both=false;S.holdLock=true;S.holdT=0;S.flash=.6;SND.near();const l=L();fx(T('cover0'),W/2,l.monY+l.monH*.4,{sz:30,col:'#ffb3c7',life:2.6,rise:12,pop:1,box:1});if(by==='meet'){M.st='back';M.t=3;}else if(by==='lunch'){LG.st='eat';LG.t=4;}else if(by==='hr'){Hr.x=W*.5+W*(CFG.hrZone+.02);Hr.st='walk';Hr.q=null;}else{B.st='out';B.t=.4;}return;} // 수습 첫 이틀: 세 번째 들킴은 최 대리가 한 번 막아 줌
-  if(!lax&&fav('senior')>=3){const cw=by==='hr'?Hr.who:by==='meet'?M.who:by==='lunch'?S.lunchBy:by||B.who;if((cw==='senior'||choiHelp())&&(S.covered||0)<(choiHelp()?(rank()===3?1:2):1)){ /* 조력자부터는 누구에게 걸려도 최 대리가 끼어들어 막아 줌 (과장 주는 하루 1번) */
+  if(S.grace>0||S.freeze>0)return;if(!(wkIx()===0&&S.day===1))S.firstWatchDone=true;if(by==='meet')S.mtC=1;S.snRep=false;S.laxC=lax===1;S.lunchC=by==='lunch';if(by==='lunch'){LG.st='eat';LG.ask=false;LG.t=rand(...CFG.lgGap);}S.selfC=lax===2||lax===3;S.docC=lax===3;S.caughtPh=(S.mode==='phone'||S.both)&&!S.phase; /* 3: 횡령 주 서류를 들킴 */if(lax===2&&S.week)S.week.self=(S.week.self||0)+1; /* 1: 부하 관리 소홀, 2: 감시하는 직급인 내가 딴짓하다 걸림 */
+  if(!lax&&rank()===0&&S.day<=2&&!S.endless&&S.rp==null&&S.strikes+(S.both?2:1)>=CFG.strikes&&S.week&&!S.week.sv0){S.week.sv0=1;S.grace=1.2;S.hold=false;S.both=false;S.holdLock=true;S.holdT=0;S.flash=.6;SND.near();const l=L();fx(T('cover0'),W/2,l.monY+l.monH*.4,{sz:30,col:'#ffb3c7',life:2.6,rise:12,pop:1,box:1});if(by==='meet'){M.st='back';M.t=3;}else if(by==='lunch'){LG.st='eat';LG.t=4;}else if(by==='hr'){Hr.x=W*.5+W*(CFG.hrZone+.02);Hr.st='walk';Hr.q=null;}else{B.st=B.kind==='window'?'wclose':'out';B.t=.4;}return;} // 수습 첫 이틀: 세 번째 들킴은 최 대리가 한 번 막아 줌
+  if(!lax&&fav('senior')>=3){const cw=by==='hr'?Hr.who:by==='meet'?M.who:by==='lunch'?S.lunchBy:by==='window'?'boss':by||B.who;if((cw==='senior'||choiHelp())&&(S.covered||0)<(choiHelp()?(rank()===3?1:2):1)){ /* 조력자부터는 누구에게 걸려도 최 대리가 끼어들어 막아 줌 (과장 주는 하루 1번) */
     S.covered=(S.covered||0)+1;S.coverKind=cw==='senior'?'direct':'help';S.coverSlot=collegeSlot();S.dmFresh=true;if(S.week)S.week.cov=(S.week.cov||0)+1;S.grace=1.2;S.hold=false;S.both=false;S.holdLock=true;S.holdT=0;S.flash=.6;SND.near();const l=L();fx(cw==='senior'?T('cover'):secFix(T('coverHelp')),W/2,l.monY+l.monH*.4,{sz:36,col:'#ffb3c7',life:2,rise:16,pop:1});
     ach('ALLY');if(by==='meet'){M.st='back';M.t=3;}else if(by==='lunch'){LG.st='eat';LG.t=4;}else if(by==='share'){Sh.st='idle';Sh.t=rand(...CFG.shGap);}else if(by==='hr'){Hr.x=W*.5+W*(CFG.hrZone+.02);Hr.st='walk';Hr.q=null;}else if(!['cam','scan'].includes(by)){B.st=B.kind==='window'?'wclose':'out';B.t=.4;}return;}}
-  S.caughtBy=lax?by:by==='hr'?Hr.who:by==='meet'?M.who:by==='lunch'?S.lunchBy:by||B.who; /* 부하 관리로 걸리면 본 사람 그대로 */if(by==='meet'){M.st='back';M.t=3;}S.strikes=Math.min(CFG.strikes,S.strikes+(S.both?2:1));if(EMB()){S.heat=Math.min(100,(S.heat||0)+20);if(S.week)S.week.heat=S.heat;}if(EMB()&&S.strikes===CFG.strikes-1&&choiStay())S.embTip=1; /* 야근 중에도 경고가 쌓임: 셋이면 끝 *//* 양손 딴짓 중엔 경고 둘 */S.both=false;S.caughtDay++;S.freeze=2.3;S.hold=false;S.holdLock=true;S.holdT=0;SND.caught();vib(80,'hit');
+  S.caughtBy=lax?by:by==='hr'?Hr.who:by==='meet'?M.who:by==='lunch'?S.lunchBy:by==='window'?'boss':by||B.who; /* 부하 관리로 걸리면 본 사람 그대로 */if(by==='meet'){M.st='back';M.t=3;}S.strikes=Math.min(CFG.strikes,S.strikes+(S.both?2:1));if(EMB()){S.heat=Math.min(100,(S.heat||0)+20);if(S.week)S.week.heat=S.heat;}if(EMB()&&S.strikes===CFG.strikes-1&&choiStay())S.embTip=1; /* 야근 중에도 경고가 쌓임: 셋이면 끝 *//* 양손 딴짓 중엔 경고 둘 */S.both=false;S.caughtDay++;S.freeze=2.3;S.hold=false;S.holdLock=true;S.holdT=0;SND.caught();vib(80,'hit');
   S.cTip=null;const tk=by||'boss';if(!lax&&T('cTip')[tk]&&typeof SAVE!=='undefined'){SAVE.tipC=SAVE.tipC||{};if(!SAVE.tipC[tk]){SAVE.tipC[tk]=1;S.cTip=tk;S.freeze=3.6;}} /* 처음 한 번만: 피하는 법을 보여 주고 조금 오래 멈춤 */
   S.cLine=Math.random()*99|0;S.shake=.5;S.flash=1;$('hint').hidden=true;S.msg=0;S.msgR=0; /* 들킨 순간 걸려 있던 메신저는 없던 일로 */
   B.heldAtWarn=false;Cam.held=false;Sh.held=false;Hr.held=false;
@@ -267,11 +268,11 @@ function shStep(dt){ // 5일차~ 화상회의: 알림 뒤 내 화면이 공유�
   else if(h.st==='invite'){if(h.t<=0){h.st='share';h.t=CFG.shLen;if(sees('share'))return caught('share');if(h.held)nearMiss(h.mult);}}
   else if(h.st==='share'){if(sees('share'))return caught('share');if(h.t<=0){h.st='idle';h.t=rand(...CFG.shGap)*Math.pow(CFG.gapMul,sDay()-5);Sc.t=Math.max(Sc.t,4);}}
 }
-function passWho(){const d=gDay();if(d<2)return'senior';const p=d>=7?['hr','hr','hr','senior','manager','cleaner','son']:['senior','manager','manager','cleaner'];if(d===6)p.push('son');return pick(busted()?p.filter(w=>w!=='manager'):p);}
+function passWho(noClean){const d=gDay();if(d<2)return'senior';let p=d>=7?['hr','hr','hr','senior','manager','cleaner','son']:['senior','manager','manager','cleaner'];if(d===6)p.push('son');if(busted())p=p.filter(w=>w!=='manager');if(noClean||nearCut(14))p=p.filter(w=>w!=='cleaner');return p.length?pick(p):'senior';}
 function hrStep(dt){ // 칸막이 너머로 지나가는 사람(최 대리·김 부장·청소 아주머니·사장님 아들·인사팀): 내 자리 앞에서 모니터를 내려다보고, 가끔 멈춰 서서 말을 건다. 청소 아주머니는 잡지 않고 귀띔만 해 줌
   const h=Hr;if(S.ot&&h.st==='idle')h.who='senior'; // 야근엔 최 대리와 단둘: 가끔 와서 말을 건다
   if(h.st==='idle'){ /* 거울에도 나오는 사람은 거울 쪽이 비었을 때만 지나감 */
-    if(!S.safeT&&(h.t-=dt)<=0){if(holdNew()||S.msg>0||lunch()||(!S.ot&&!S.endless&&(activeThreats()>=2||['turn','watch','blinds','wwatch'].includes(B.st)))||(h.who!=='hr'&&!(B.st==='away'&&B.t>.5))){if(!S.ot&&!lunch())h.t=rand(1.6,2.6);return;}if(meet()&&(h.who==='senior'||h.who==='manager'))h.who=gDay()>=7?'hr':'cleaner';Object.assign(h,{st:'walk',x:-40,warned:false,on:false,asked:false,q:null});}return;}
+    if(!S.safeT&&(h.t-=dt)<=0){if(holdNew()||S.msg>0||lunch()||(!S.ot&&!S.endless&&(activeThreats()>=2||['turn','watch','blinds','wwatch'].includes(B.st)))||(h.who!=='hr'&&!(B.st==='away'&&B.t>.5))){if(!S.ot&&!lunch())h.t=rand(1.6,2.6);return;}if(meet()&&(h.who==='senior'||h.who==='manager'))h.who=gDay()>=7?'hr':'cleaner';if(h.who==='cleaner'&&nearCut(14))h.who=passWho(true);Object.assign(h,{st:'walk',x:-40,warned:false,on:false,asked:false,q:null});}return;}
   const soft=!catches(h.who)||S.ot,tel=h.who==='call'; // 야근 때 최 대리는 잡으러 오는 게 아니라 말 걸러 한 번 들름
   if(h.st==='ring'){if((h.rs-=dt)<=0){h.rs=.9;SND.ring();}if((h.rt-=dt)<=0){callEnd();const l=L();S.holdT=0;SND.tattle();if(EMB()){S.heat=Math.min(100,(S.heat||0)+15);if(S.week)S.week.heat=S.heat;penNote(T('embCallMiss'),'');fx(T('embCallMiss'),W/2,H*.42,{sz:30,col:'#ff5a5f',life:1.5,rise:24,pop:1});}else if(CEO()){S.corp=Math.max(1,S.corp-7);S.shake=Math.max(S.shake,.25);penNote(T('callMiss'),'-7%');fx(T('callMiss')+' -7%',W/2,Ws.room===0?ceoFxY():556,{sz:Ws.room===0&&Hr.st==='ask'?22:30,col:'#ff5a5f',life:1.5,rise:16,pop:1,box:Ws.room===0?1:0});}else if(needWork()){penNote(T('callMiss'),'-50% '+T('tagWork'));fx(T('callMiss'),W/2,l.monY+l.monH*.38,{sz:36,col:'#ff5a5f',life:1.5,rise:26,pop:1});workBump(-.5,W/2,l.monY+l.monH*.55);}else{const pen=Math.min(CFG.callPen,Math.floor(S.score));S.score-=pen;penNote(T('callMiss'),pen?'-'+pen:'');fx(T('callMiss')+(pen?' -'+pen:''),W/2,l.monY+l.monH*.45,{sz:36,col:'#ff5a5f',life:1.5,rise:26,pop:1});}}return;} /* 안 받으면 점수가 깎임 */
   if(h.st==='ask'){if((h.q.t-=dt)<=0)replyAsk(-1);return;}
@@ -695,7 +696,7 @@ function bossStep(dt){
     case 'watch':if(sees('boss')){caught();break;}if(B.t<=0){B.st='out';if(!S.firstWatchDone){S.firstWatchDone=true;if(wkIx()===0&&S.day===1){SND.near();SND.up(5);const l=L();S.score+=150;S.chance=Math.max(S.chance||0,4.2);S.firstDodgeAt=S.clk||0;S.flash=.9;S.shake=Math.max(S.shake,.18);S.slow=Math.max(S.slow,.45);burstFx(W/2,l.monY+l.monH*.35,'#ffd54a',18);S.misT=2.2;fx(T('firstSafe'),W/2,l.monY+l.monH*.34,{sz:26,col:'#7dffb0',life:1.8,rise:10,pop:1,box:1});fx('+150 · '+T('tip'),W/2,l.monY+l.monH*.62,{sz:30,col:'#ffd54a',life:2.0,rise:14,pop:1,box:1});}}}break;
     case 'out':if(B.cross==null)B.cross=B.d>=.99; /* 내 뒤까지 왔다 가면 반대쪽으로 지나가고, 중간에 돌아서면 온 길로 */B.d-=dt/(CFG.approach*.8);if(B.d<=0){B.d=0;if(B.cross)flip();B.wet=false;B.st='away';B.t=gap();}break;
     case 'blinds':if(B.t<=0){B.st='wwatch';B.t=rand(...CFG.watch)*.8;watchStart();}break;
-    case 'wwatch':if(sees('window')){caught();break;}if(B.t<=0){B.st='wclose';B.t=.4;}break;
+    case 'wwatch':if(sees('window')){caught('window');break;}if(B.t<=0){B.st='wclose';B.t=.4;}break;
     case 'wclose':if(B.t<=0){B.st='away';B.t=gap();}break;
   }
 }
@@ -715,7 +716,7 @@ function press(mode){ac();if(S.brief){if(S.brief.t>.45)S.brief=null;return;}if(C
 function release(){clearMisTap();if(S.hold){if(isD1()&&!S.phase&&!WATCH()&&!S.endless&&(S.holdPopN||0)<3){const gained=Math.floor(S.score)-Math.floor(S.holdScore0||0);if(gained>=1){S.holdPopN=(S.holdPopN||0)+1;const l=L();fx(T('slackGain',{n:num(gained)}),l.monX+l.monW*.5,l.monY+l.monH*.48,{sz:26,col:'#ffd54a',life:1.05,rise:24,pop:1,box:1});}}S.relAt=S.clk;S.lastMode=S.mode;if(S.mode==='mon'){S.wk=pick(WK.filter(k=>k!==S.wk));S.wkN++;}}S.hold=false;S.both=false;S.holdLock=false;} // 모니터 딴짓에서 돌아올 땐 다른 업무 창을 띄움
 function drop(mode){if(!S.hold)return;if(!S.both){if(S.mode===mode)release();return;}S.both=false;if(mode==='mon'){S.mode='phone';S.wk=pick(WK.filter(k=>k!==S.wk));S.wkN++;}} // 양손 딴짓에서 한 손만 뗌
 const inR=(r,e)=>r&&e.offsetX>=r.x&&e.offsetX<=r.x+r.w&&e.offsetY>=r.y&&e.offsetY<=r.y+r.h;
-const monDanger=()=>B.st==='watch'||B.st==='wwatch'||(B.st==='turn'&&B.t<.35)||(B.st==='blinds'&&B.t<.35)||Sn.st==='peek'||Cw.st==='peek'||Sh.st==='share'||(Sc.st==='scan'&&Sc.kind==='pc')||Hr.on||Cam.on||(cam2On()&&Cam2.on);
+const monDanger=()=>B.st==='watch'||(B.st==='turn'&&B.t<.35)||Sn.st==='peek'||Cw.st==='peek'||Sh.st==='share'||(Sc.st==='scan'&&Sc.kind==='pc')||Hr.on||Cam.on||(cam2On()&&Cam2.on);
 var MIS_TAP=null;function clearMisTap(){if(MIS_TAP){clearTimeout(MIS_TAP.tm);MIS_TAP=null;}}
 function armMisTap(e,i){clearMisTap();const pid=e.pointerId,m=S.mis;MIS_TAP={id:pid,i,mis:m,t0:performance.now(),tm:setTimeout(()=>{if(!MIS_TAP||MIS_TAP.id!==pid)return;MIS_TAP=null;if(!S.running||S.paused||S.freeze>0||S.phase||Hr.st==='ask'||monDanger())return;PTR[pid]='mon';press('mon');},240)};}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();S.kb=false;if(S.brief){press('mon');return;} /* 주 첫날 안내판: 뒤 단추가 눌리지 않게 */const r=S.msgRect; // 메신저 알림을 누르면 답장
@@ -902,7 +903,7 @@ function drawDeskPhone(t){ // 책상 위 인터랙티브 도트 스마트폰(누
   S.deskPhoneR={x:1036,y:544,w:236,h:172};
   g.fillStyle='rgba(18,12,24,.34)';g.fillRect(px+u,py+u,pw,ph);
   g.fillStyle='rgba(18,12,24,.18)';g.fillRect(px+u,py+ph,pw,u);
-  const hint=Sh.st!=='idle'||B.kind==='window'||(S.hold&&S.mode==='mon'&&!S.both)||(EMB()&&(S.heat||0)>=35);
+  const winOn=B.st==='blinds'||B.st==='wwatch',hint=Sh.st!=='idle'||(!winOn&&S.hold&&S.mode==='mon'&&!S.both)||(EMB()&&(S.heat||0)>=35);
   if(hint){g.strokeStyle=`rgba(255,213,74,${(.65+.35*Math.sin(t*8)).toFixed(2)})`;g.lineWidth=u;rr(px-u,py-u,pw+u*2,ph+u*2,7);g.stroke();}
   g.fillStyle='#0d0f24';g.fillRect(px,py,pw,ph);
   g.fillStyle='#22283a';g.fillRect(px+u,py+u,pw-u*2,ph-u*2);
@@ -1036,6 +1037,7 @@ function drawWindow(l){ // 사장실 창: 블라인드가 걷히면 사장님이
   g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#3a4150';g.fillRect(x,y,w,h);
   bust(x+w*.5,y+h*1.02,h*.93,B.st==='wwatch'?'glare':'calm');
   g.globalAlpha=1-S.blind;g.drawImage(IMG.bg,x/4,y/4,w/4,h/4,x,y,w,h);g.globalAlpha=1;g.restore();
+  if((B.st==='blinds'||B.st==='wwatch')&&sees('window')){g.strokeStyle='rgba(255,60,60,.85)';g.lineWidth=4;rr(x-2,y-2,w+4,h+4,4);g.stroke();}
 }
 function cwPos(l){const r=clamp(l.monW*.07,16,34);return{r,x:Math.max(r+8,l.monX*.45),y:l.partY-r*.35};}
 function msgPop(){const mw=msgWho();if(holdNew()||S.ot||S.msg>0||S.msgR>0||Hr.st==='ask'||lunch()||meet()||(B.st!=='away'&&(B.who===mw||B.who==='senior'||B.who==='manager'))||(Hr.st!=='idle'&&(Hr.who===mw||Hr.who==='senior'||Hr.who==='manager'))||(Wt.st!=='away'&&Wt.who===mw)||(Sh.st!=='idle'&&mw==='boss'))return; /* 최 대리·김 부장이나 발신자 본인이 감시·방문 중이면 메신저 안 옴 */ /* 야근 땐 사장님이 퇴근해서 안 옴 */S.msg=CFG.msgWait;S.msgN=(S.msgN||0)+1;tone(700,.08,'sine',.12);setTimeout(()=>tone(700,.08,'sine',.12),130);} // 사장님 메신저: 시간 안에 답장해야 함
