@@ -81,13 +81,13 @@ const cKey=()=>EMB()?(embWipe()?'embWipeC':'embCombo'):CEO()&&S.phase==='lunch'?
 const AIR=45; // 출국선: 금요일 퇴근 때 수상함이 이 값 이상이면 공항에서 붙잡힘
 const EWAY=[[.018,-16,0,1],[.015,-14,0,1],[.042,15,0,1],[.022,-10,0,2],[.048,18,0,2],[.045,15,0,2],[.025,-6,0,3],[.028,-5,0,3],[.052,20,0,3],[.03,-4,0,4],[.06,24,6,4],[.055,20,0,4],[.024,-12,0,5],[.05,18,0,5]]; // 횡령 수법 카드: [목표 대비 돈, 수상함, ×2 초, 나오는 요일] — 이름은 embWay
 const combo=()=>Math.min(CFG.comboMax,1+Math.floor(S.holdT/CFG.comboStep));
-const DAYK=[[1.05,.77,1.07,1.14,1.18],[1.31,1.212,1.36,1.391,1.402],[1.182,1.08,1.181,1.193,1.18],[1.36,1.26,1.40,1.43,1.45],[1.044,.945,1.031,1.033,1.019],[1.160,1.044,1.142,1.147,1.135]]; /* 직급×요일 목표 곡선: 수습(600→1,650)부터 상무(7,200→8,350)까지 전 구간 우상향 */
+const DAYK=[[1.435,1.153,1.479,1.505,1.506],[1.959,1.8,1.999,2.037,2.048],[1.951,1.8,2.003,2.045,2.059],[2.504,2.318,2.587,2.648,2.669],[1.044,.945,1.03,1.032,1.019],[1.199,1.083,1.177,1.177,1.162]]; /* 직급×요일 목표 곡선: 수습(1,250→2,110)부터 상무(7,450→8,550)까지 전 구간 무역전 우상향 */
 const isD1=()=>!S.endless&&wkIx()===0&&S.day===1,dayLenNow=()=>isD1()?45:CFG.dayLen;
-const goal=()=>CEO()?0:Math.round(CFG.goals[Math.min(S.day,CFG.goals.length)-1]*(1-CFG.easeStep*(S.ease||0))*(1+CFG.rankUp*rank()+(rank()>=2?CFG.subUp:0)+(WATCH()?CFG.wUp:0))*(cwOn()?1-CFG.cwEase:1)*([.93,.85,.86,.84][rank()]||1)*(WATCH()?1:CFG.g5*.8)*(EMB()?.86*[.96,.925,1.025,1.115,1.02][Math.min(S.day||1,5)-1]:1)*(WATCH()||EMB()?1:.75)*((DAYK[rank()]||[])[Math.min(S.day||1,5)-1]||1)*(isD1()?.42:1)/10)*10; // 횡령 갈래: 52억→68억→65억(출국선 45% 줄타기) /* 과장~상무 후반 숙련 구간까지 목표 우상향 */ /* 같은 날을 다시 할 때마다 목표 10%씩 낮아짐(최대 4번) */
+const goal=()=>CEO()?0:Math.round(CFG.goals[Math.min(S.day,CFG.goals.length)-1]*(1-CFG.easeStep*(S.ease||0))*(1+CFG.rankUp*rank()+(rank()>=2?CFG.subUp:0)+(WATCH()?CFG.wUp:0))*(cwOn()?1-CFG.cwEase:1)*([.93,.85,.86,.84][rank()]||1)*(WATCH()?1:CFG.g5*.8)*(EMB()?.96*[.96,.925,1.025,1.115,1.02][Math.min(S.day||1,5)-1]:1)*(WATCH()||EMB()?1:.75)*((DAYK[rank()]||[])[Math.min(S.day||1,5)-1]||1)*(isD1()?.64:1)/10)*10; // 횡령 갈래: 58.0억→76.1억→73.1억(출국선 45% 줄타기) /* 수습 1일차 1,250점부터 상무 8,550점까지 전 구간 우상향 */
 const otK=()=>S.ot?Math.max(.25,CFG.otGap[0]-CFG.otGap[1]*(S.time-dayLenNow())/CFG.otLen):1; // 밤이 깊을수록 김 부장이 자주 돎
 const DI=[0,1,3,5,6],sDay=()=>S.endless?S.day:DI[clamp(S.day||1,1,5)-1]+1; // 그날이 예전 7일 흐름의 며칠째인지(난이도·이야기)
 const gDay=()=>S.endless?S.day:wkIx()>1?7:wkIx()===1?[4,6,7,7,7][clamp(S.day||1,1,5)-1]:sDay(); // 2주차는 감시 수단을 하루씩 늘려 켬(월 4·화 6·수부터 다) // 감시 수단이 생긴 날: 1주차에 한 번 생기면 다음 주부터는 첫날부터 그대로
-const gap=()=>{const m=Math.pow(CFG.gapMul,sDay()-1)*otK()*(1-.05*rank())*(rank()===2?1.14:rank()===3?.90:1);return Math.max(S.ot?CFG.otFloor:CFG.gapMin,rand(CFG.gap[0]*m,CFG.gap[1]*m));};
+const gap=()=>{const m=Math.pow(CFG.gapMul,sDay()-1)*otK()*(1-.05*rank())*(isD1()?.84:rank()===1?1.08:rank()===2?1.22:rank()===3?.88:1);return Math.max(S.ot?CFG.otFloor:CFG.gapMin,rand(CFG.gap[0]*m,CFG.gap[1]*m));};
 const clock=()=>{const m=S.ot?540+360*Math.min(1,(S.time-dayLenNow())/CFG.otLen):540*Math.min(1,S.time/dayLenNow()),h=(9+Math.floor(m/60))%24;return `${h}:${String(Math.floor(m%60)).padStart(2,'0')}`;};
 const assist=()=>(S.ease||0)>=2; // 같은 날 세 번째 도전부터: 예고가 길어짐
 const turnT=()=>Math.max(CFG.turn,1.1-.1*(sDay()-1))+(assist()?.35:0); // 첫날은 돌아보는 데 1.1초, 하루마다 짧아져 5일차부터 0.7초
@@ -120,7 +120,7 @@ function newGame(){S.ease=0;S.day=1;S.strikes=0;S.firstDone=false;startDay();}
 function startDay(){
   clearMisTap();
   Object.assign(S,{vaT:{},corp:100,roomC:0,moveT:0,relAt:-99,holdPopN:0,holdScore0:0,clk:0,time:0,score:0,hold:false,holdT:0,holdLock:false,both:false,qRects:null,at:{},wet:0,phase:'',goalHit:false,scAsk:0,chatT:0,wkDone:false,covered:0,coverSlot:null,coverKind:null,dmFresh:false,affDone:false,phWait:0,meetDone:0,lunchDone:0,affToday:0,embTip:0,cwWarn:0,cwPass:0,snPass:0,heat:(()=>{try{return EMB()?((S.week&&S.week.heat)||0)*.5:0;}catch(e){return 0;}})(),embQ:null,embQT:null,embBig:0,embLast:null,embPop:0,shredOn:false,shredDone:false,/* 수상함은 한 주 내내: 밤새 절반만 식음 */callT:CEO()?rand(16,24):S.day===1?rand(44,52):rand(16,26),wTalk:rand(4,7),telRect:null,snRep:false,skDone:false,skFirst:wkIx()===0&&({2:'game',3:'stock',4:'sports'})[S.day]||null,chance:0,nextChance:rand(...CFG.chanceGap),
-    freeze:0,grace:0,lockT:0,otFail:false,endPend:0,favUp:{},lgSoft:{},brief:null,work:0,mis:null,misT:1.5,misShownAt:-99,misVis:false,spy:0,spyT:0,spyCd:0,paCd:0,ceoRush:0,ceoRushT:0,ceoRushDone:false,adShield:0,adEasyTell:0,adCeoBoost:0,mode:'mon',lastMode:'mon',ph:0,pm:0,wk:'xlsx',wkN:0,pk:'short',stk:[],stkT:0,stockMul:1,bestGap:99,msg:0,msgR:0,msgOk:true,msgRect:null,penNote:null,propDone:false,firstWatchDone:false,firstDodgeAt:-99,d1Wait:isD1()&&!S.ot&&!S.endless,ceoGoalFx:false,safeT:0,msgT:rand(15,25),shake:0,slow:0,door:0,blind:0,shadow:0,near:0,caughtDay:0,flash:0,bubble:0,running:true,fx:[],pts:[],ot:false,endless:false});SIG.at=-1e9;SIG.dirAt=-1e9;
+    freeze:0,grace:0,lockT:0,otFail:false,endPend:0,favUp:{},lgSoft:{},brief:null,work:0,mis:null,misT:1.5,misShownAt:-99,misVis:false,spy:0,spyT:0,spyCd:0,paCd:0,ceoRush:0,ceoRushT:0,ceoRushDone:false,adShield:0,adEasyTell:0,adCeoBoost:0,mode:'mon',lastMode:'mon',ph:0,pm:0,wk:'xlsx',wkN:0,pk:'short',stk:[],stkT:0,stockMul:1,bestGap:99,msg:0,msgR:0,msgOk:true,msgRect:null,penNote:null,propDone:false,firstWatchDone:false,d1WinDone:false,firstDodgeAt:-99,d1Wait:isD1()&&!S.ot&&!S.endless,ceoGoalFx:false,safeT:0,msgT:rand(15,25),shake:0,slow:0,door:0,blind:0,shadow:0,near:0,caughtDay:0,flash:0,bubble:0,running:true,fx:[],pts:[],ot:false,endless:false});SIG.at=-1e9;SIG.dirAt=-1e9;
   Object.assign(B,{st:'away',t:CFG.firstEvent,d:0,kind:null,who:'senior',from:'L',wet:false,cwSlow:false,stepT:0,coughed:false,heldAtWarn:false,multAtWarn:1,pendingReport:false});
   Object.assign(Sn,{st:'idle',t:rand(4,8),up:0,bubble:0,seen:0,good:false,riseT:CFG.snRise});Object.assign(Cw,{st:'idle',t:rand(8,14),up:0,bubble:0,seen:0,long:false,good:false});Object.assign(Sub,{who:null,t:0,next:rand(6,10),msg:0,cool:0,up:0});S.subR=null;S.cat=0;Ws.place=null;Ws.combo=0;S.wRects=null;
   Object.assign(Cam,{ph:Math.PI/2,on:false,warn:false,held:false,mult:1});Object.assign(Cam2,{ph:Math.PI*1.5,on:false,warn:false,held:false,mult:1});Object.assign(Sc,{st:'idle',t:rand(10,18)});
@@ -132,6 +132,7 @@ function startDay(){
 const INTRO={2:'sneak',3:'fake',4:'son'};
 function tempt(){if(!S.ot&&S.chance<=0)S.chance=CFG.chanceLen;} // 누가 오든 그 순간이 기회: 딴짓 ×2.5
 function startEvent(k){ // 거울 속: walk 걸어와서 봄, fake 가다 말고 돌아옴, pass 서지 않고 지나감, sneak 김 부장(소리 없음), cleaner 닦고 감, son 사장님 아들, report 뛰어옴 / window 사장실 창문
+  if(!k&&isD1()&&S.firstWatchDone&&!S.d1WinDone&&S.time>=20){S.d1WinDone=true;k='window';}
   k=k||(S.introK==='sneak'&&busted()?'walk':S.introK)||(S.firstDone?pick(pool()):'walk');S.firstDone=true;S.introK=null;
   const who=S.ot?NSUP():k==='cleaner'?'cleaner':k==='son'?'son':k==='window'?'boss':k==='sneak'?'manager':SUP(); // 걸어와서 보는 건 맞선임 최 대리, 사장님은 사장실 창문으로만
   if((Hr.st!=='idle'&&Hr.who===who)||(holdNew()&&k!=='report')){if(k==='report')B.pendingReport=true;return;} // 같은 사람이 앞(칸막이 너머)에 있으면 거울에 또 나오지 않음: 고자질은 그 사람이 지나간 뒤에
@@ -160,7 +161,7 @@ const homeWho=()=>rank()>=6?T('otAll'):T('endWho').boss; // 밤에 먼저 퇴근
 const gone=()=>busted()&&rank()<4; // 김 부장이 대기발령된 뒤: 그가 하던 일은 사장님이 대신함
 const choiStay=()=>fav('senior')>=3,choiSec=()=>typeof SAVE!=='undefined'&&stObj().choiR==='sec'&&rank()>=4&&choiStay(),choiHelp=()=>typeof SAVE!=='undefined'&&!!stObj().choiR&&rank()>=3&&choiStay(),choiFix=x=>rank()>=6&&choiStay()&&T('choiSwap')[x]||x; // 최 대리를 내 편으로 만들었으면 사장 주에 이직 대신 남음
 const ceoLow=()=>Math.max((S.week&&S.week.low)||0,CEO()&&S.day>=3&&typeof SAVE!=='undefined'&&!['saved','ruin','together','bigbrother'].some(k=>SAVE.ends&&SAVE.ends[k])?1:0); // 처음 사장이 된 판은 수요일부터 임원들이 거듦
-const CEO_DAY_GAP=[.92,.85,.79,.74,.68],CEO_DAY_DRAIN=[1.48,1.68,1.88,2.08,2.32];
+const CEO_DAY_GAP=[.92,.85,.79,.74,.68],CEO_DAY_DRAIN=[1.44,1.62,1.80,2.18,2.52];
 const ceoHotRoom=()=>CEO()?[0,1,2,3,0][clamp(S.day||1,1,5)-1]:0; // 화=경리부(1), 수=영업부(2), 목=개발팀(3)
 const ceoDayGap=rm=>CEO_DAY_GAP[clamp(S.day||1,1,5)-1]*(rm&&rm===ceoHotRoom()?.8:1);
 const ceoExecDrainK=()=>clamp(1-Math.max(0,fav('exec'))*.04+(fav('exec')<=-2?.08:0),.8,1.08);
@@ -253,7 +254,7 @@ const cam2On=()=>!WATCH()&&!S.endless&&rank()>=1&&gDay()>=4; // 신입부터 카
 function camStep(dt){camOne(dt,Cam,CFG.camPeriod);if(cam2On())camOne(dt,Cam2,CFG.camPeriod*1.27);}
 function camOne(dt,c,per){ // 감시 카메라
   if(gDay()<(rank()>=4?1:4))return; /* 부장부터는 카메라가 첫날부터 */ /* 카메라는 밤에도 돈다 */if(S.safeT>0){c.warn=false;c.on=false;return;}c.ph+=dt*2*Math.PI/per;
-  const a=Math.abs(Math.sin(c.ph)),on=a<CFG.camZone,warn=on||(a<(assist()?.62:rank()<2?.55:rank()===2?.50:CFG.camWarn)&&Math.sin(c.ph)*Math.cos(c.ph)<0); // 다가올 때만 깜빡임(대리는 0.50으로 완충 후 과장부터 0.40)
+  const a=Math.abs(Math.sin(c.ph)),on=a<CFG.camZone,warn=on||(a<(assist()?.62:rank()<2?.55:rank()===2?.52:CFG.camWarn)&&Math.sin(c.ph)*Math.cos(c.ph)<0); // 다가올 때만 깜빡임(대리는 0.52로 완충 후 과장부터 0.40)
   if(warn&&!c.warn){c.held=S.hold;c.mult=combo();if(!on){SND.camWarn();edgeSig('T','#ff9d2e');tempt();}}
   if(on&&!c.on){SND.cam();if(!S.hold&&c.held)nearMiss(c.mult);}
   c.warn=warn;c.on=on;
@@ -418,7 +419,7 @@ function wSetup(p){Ws.place=p;const mk=(who,x,y)=>({who,x,y,st:'work',t:0,len:0,
 const wSlack=()=>Ws.seats.some(q=>q.st==='slack'),wTell=()=>Ws.place==='office'?Wt.st==='tell':M.st==='turn',wSee=()=>Ws.place==='office'?Wt.st==='in':M.st==='front';
 const wVal=q=>Math.round((CFG.wBase+CFG.wRipe*Math.min(q.t,CFG.wCap))*(rank()>=6?1.25:1)*(wTell()?2:1)*(1+Math.min(10,Ws.combo)*.05)*(S.ot?CFG.otRate:1)/10)*10; // 오래 둘수록, 윗선이 오는 순간일수록, 연속일수록 큼
 const wActN=()=>Math.max(1,Ws.seats.filter(q=>!(q.who==='senior'&&!CEO()&&choiSec())).length);
-const wNext=rm=>{const an=wActN();return rand(...CFG.wGap)*(1-.08*(rank()-4))*(CEO()?2.25:an<3?(an/3)*.78:Math.pow(an/3,1.5))*(CEO()?ceoDayGap(rm):1);},wTellT=()=>CFG.wtTell-.1*(rank()-4)-(rank()===5?.13:0)+(assist()?.35:0)+(S.adEasyTell?.65:0)-(EMB()&&(S.heat||0)>=60?.3:0); // 개인 비서 자리는 분모에서 제외해 역보상 방지 · 직급이 오를수록 예고는 짧게
+const wNext=rm=>{const an=wActN(),rn=CEO()&&rm&&Ws.rooms&&Ws.rooms[rm]?Ws.rooms[rm].length:4;return rand(...CFG.wGap)*(1-.08*(rank()-4))*(CEO()?2.25:an<3?(an/3)*.64:Math.pow(an/3,1.5)*(rank()===5&&an<5?.88:1))*(CEO()?ceoDayGap(rm)*Math.pow(rn/4,.8):1);},wTellT=()=>CFG.wtTell-.1*(rank()-4)-(rank()===5?.13:0)+(assist()?.35:0)+(S.adEasyTell?.65:0)-(EMB()&&(S.heat||0)>=60?.3:0); // 개인 비서·결원 자리는 분모에서 보정해 역보상·결원 난이도 역전 방지 · 직급이 오를수록 예고는 짧게
 const wSeen=()=>Ws.seats.some(q=>q.st==='slack'&&q.t>=.7-.04*(rank()-4)-(rank()===5?.08:0)); // 윗선이 화면을 알아보는 데 걸리는 시간: 그 안에 잡으면 무사
 function wBust(who){caught(who,1);if(S.freeze<=0)return;Ws.combo=0;for(const q of Ws.seats){q.st='work';q.next=rand(2,4.5);}if(Ws.place!=='office'){M.st='back';M.t=3;}} // 윗선이 부하의 딴짓을 봄: 관리 소홀로 내가 경고
 function vTalk(who){if(EMB()){const hi=T('visitHiE')[who==='guest'?Wt.gk:who];if(hi)fx(pick(hi),W*.3,H*.36,{sz:26,col:'#fff',life:2.2,rise:6,pop:1});return;} /* 횡령 주: 질문 없이 한마디만 */const qs=rank()>=6&&who==='boss'?T('askVisitB6'):T('askVisit')[who];if(Hr.st==='idle'&&qs&&Math.random()<.5){Object.assign(Hr,{who0:Hr.who,t0:Hr.t,who});ask();Hr.q.vis=true;return;} // 들어온 윗선·손님이 나에게 묻기
@@ -635,7 +636,7 @@ const holdNew=()=>!!(S.endPend||S.phWait);
 const choiceUp=()=>Hr.st==='ask'||S.msg>0; // 답변 중인 질문·메신저만 대기(업무 카드는 점심·퇴근을 막지 않음)
 function tryEnd(){if(!S.endPend)S.endPend=S.clk||.001;if((busy()||choiceUp())&&(S.clk||0)-S.endPend<5)return;S.endPend=0;endDay();} // 목표·시간이 차도 활성 이벤트만 짧게(최대 5초) 마무리하고 끝
 const needWork=()=>!WATCH()&&!S.endless,workOk=()=>!needWork()||(S.work||0)>=1; // 수습~과장: 업무도 채워야 퇴근
-const MISW=[['rcpt','sum'],['sum','mail','rcpt'],['mul','mail','vat'],['appr','mul','vat']],MISN=[5,5,6,6],misNeed=()=>wkIx()===0&&S.day===1?1:MISN[Math.min(3,rank())]; // 주차별 업무 미션, 하루에 처리할 개수(1주차 첫날 1장 맛보기)
+const MISW=[['rcpt','sum'],['sum','mail','rcpt'],['mul','mail','vat'],['appr','mul','vat']],MISN=[5,5,6,6],misNeed=()=>wkIx()===0&&S.day===1?2:MISN[Math.min(3,rank())]; // 주차별 업무 미션, 하루에 처리할 개수(1주차 첫날 오전·오후 2장)
 const MCONF=[3,8,5,6,2,7,0,5,1,5]; // 헷갈리는 계정과목 짝(복리후생비↔접대비 등), cats 순서와 같음
 function newMission(){const r=Math.min(3,rank()),ty=pick(MISW[r]),M=T('mis'),n=v=>v.toLocaleString(),hd=((S.week&&S.week.mok)||0)>=8;let q,a,b;
   if(hd&&ty==='sum'){const x=Math.floor(rand(120,980))*10,y=Math.floor(rand(120,980))*10;a=n(x+y);b=n(x+y+pick([-1,1])*pick([10,90,100]));q=M.sumQ.replace('{a}',n(x)).replace('{b}',n(y));}
@@ -654,7 +655,7 @@ if(ty==='sum'){const x=(Math.floor(rand(3,60))+(r?40:0))*100,y=Math.floor(rand(3
 function misAnswer(i){const m=S.mis;if(!m||!needWork()||!S.running||S.paused||S.freeze>0||S.hold||S.phase)return false;const ok=i===m.ok,l=L(),need=misNeed(),cx=l.monX+l.monW/2,cy=l.monY+l.monH*.44;
   if(ok){if(S.week){S.week.mok=(S.week.mok||0)+1;if(S.week.mok>8&&typeof SAVE!=='undefined'){SAVE.hardN=(SAVE.hardN||0)+1;if(SAVE.hardN>=50)ach('BOOKS');}if(S.week.mok===8)fx(T('misHard'),W/2,150,{sz:30,col:'#ffd54a',life:1.8,rise:10,pop:1});}const w0=S.work;S.work=Math.min(1,S.work+1/need+1e-6);SND.click();tone(990,.08,'triangle',.12);fx(T('mis').okFx+' +'+Math.round(100/need)+'%',cx,cy,{sz:26,col:'#ffd54a',life:1,rise:20,pop:1});if(w0<1&&S.work>=1){SND.up(3);fx(T('workDone'),W/2,108,{sz:30,col:'#ffd54a',life:2,rise:10,pop:1});}}
   else{if(S.week)S.week.mno=(S.week.mno||0)+1;S.work=Math.max(0,S.work-.04);SND.tattle();fx(T('mis').noFx,cx,cy,{sz:26,col:'#ff5a5f',life:1.1,rise:20,pop:1});fx(T('misAns',{a:m.a[m.ok]}),W/2,cy+64,{sz:32,col:'#ffd54a',life:1.1,rise:0,box:1});}
-  S.mis=null;S.misT=ok?4.2:3.2;return true;}
+  S.mis=null;S.misT=isD1()?(ok?2.8:2.0):(ok?4.2:3.2);return true;}
 function drawMission(l){S.misR=null;const m=S.mis;if(!m||!needWork()||S.phase||S.freeze>0||S.hold||Hr.st==='ask')return;if(!S.misVis){S.misVis=true;S.misShownAt=S.clk||0;}const tm=tmMode(),{monX:x,monY:y,monW:w,monH:h}=l,cw=tm?680:Math.min(w*.88,540),ch=tm?286:Math.min(h*.66,236),cx=tm?clamp(x+w/2-cw/2,24,W-cw-24):x+(w-cw)/2,cy=tm?268:y+h*.17,hb=tm?44:34; // 모니터 위 업무 카드(폰은 크게)
   g.fillStyle='rgba(12,16,34,.5)';rr(cx-4,cy-4,cw+8,ch+8,14);g.fill();g.fillStyle='#fff';rr(cx,cy,cw,ch,12);g.fill();g.strokeStyle='#5a9bff';g.lineWidth=3;rr(cx,cy,cw,ch,12);g.stroke();g.fillStyle='#2f6fde';rr(cx,cy,cw,hb,12);g.fill();g.fillRect(cx,cy+hb-14,cw,14);
   g.textBaseline='middle';g.textAlign='left';g.fillStyle='#fff';g.font=F(900,tm?21:17);g.fillText(m.title,cx+16,cy+hb/2,cw*.6);g.textAlign='right';g.font=F(700,tm?17:14);g.fillText(T('mis').prog.replace('{p}',Math.floor(S.work*100)),cx+cw-16,cy+hb/2);
@@ -672,9 +673,9 @@ function sceneStep(dt){if(S.phase==='meet'&&S.hold)S.mtPh=(S.mtPh||0)+dt; /* 회
     if(S.eat>=1){if(!S.lunchDone){S.lunchDone=1;if(!S.lunchPh&&typeof SAVE!=='undefined'){SAVE.lunchN=(SAVE.lunchN||0)+1;if(SAVE.lunchN>=10)ach('LUNCH');}}if(h.st==='idle'&&LG.st==='eat')S.time=40;}return;} // 팀 점심: 폰을 내려놓아야 밥을 먹음. 식판을 비우면 13시 // 팀 점심: 담소 중에 누가 나한테 말을 걺
   if(S.meetDone){if(h.st==='idle')meetEnd();return;}
   m.t-=dt;
-  if(m.st==='back'){if(m.t<=0){m.st='turn';m.t=turnT()+.6+(S.mode==='phone'?.25:0);if(S.hold)vib(60);m.held=S.hold;m.mult=combo();SND.cough();tempt();fx(evNow()?wkT().ev.tell:T('sTurn'),W*.36,H*.2,{sz:26,col:'#ffe9a8',life:1.2,rise:8});}}
+  if(m.st==='back'){if(m.t<=0){m.st='turn';m.t=turnT()+(rank()===3?.38:.6)+(S.mode==='phone'?.25:0);if(S.hold)vib(60);m.held=S.hold;m.mult=combo();SND.cough();tempt();fx(evNow()?wkT().ev.tell:T('sTurn'),W*.36,H*.2,{sz:26,col:'#ffe9a8',life:1.2,rise:8});}}
   else if(m.st==='turn'){if(m.t<=0){m.st='front';m.t=rand(1.2,2.2);if(S.hold)return caught('meet');if(m.held)nearMiss(m.mult);if(!S.scAsk&&Math.random()<.6){S.scAsk=1;h.who=evNow()||rank()>=2?M.who:busted()?'senior':'manager';ask();}}} /* 앉아 있던 윗사람이 의견을 물음 */
-  else{if(S.hold)return caught('meet');if(m.t<=0){m.st='back';m.t=rand(2.2,4.2);if(++S.slides>=slideN()){S.meetDone=1;if(h.st==='idle')meetEnd();}}}
+  else{if(S.hold)return caught('meet');if(m.t<=0){m.st='back';m.t=rank()===3?rand(1.8,3.3):rand(2.2,4.2);if(++S.slides>=slideN()){S.meetDone=1;if(h.st==='idle')meetEnd();}}}
 }
 function bossStep(dt){
   B.t-=dt;
