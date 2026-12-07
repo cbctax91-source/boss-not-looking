@@ -6,10 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://h5sdk.onestore.net; connect-src 'self' https://*.onestore.net https://*.onestore.co.kr https://boss-not-looking-ssv.cbctax91.workers.dev">
 <title>신입사원 살아남기</title>
 <link rel="icon" type="image/png" href="img/desk_duck.png">
-<link rel="preload" as="script" href="js/toss.js?v=20261207os13">
-<link rel="preload" as="script" href="js/strings.js?v=20261207os13">
-<link rel="preload" as="script" href="js/game.js?v=20261207os13">
-<link rel="preload" as="script" href="js/ui.js?v=20261207os13">
+<link rel="preload" as="script" href="js/toss.js?v=20261207os14">
+<link rel="preload" as="script" href="js/strings.js?v=20261207os14">
+<link rel="preload" as="script" href="js/game.js?v=20261207os14">
+<link rel="preload" as="script" href="js/ui.js?v=20261207os14">
 <style>
 /* 도트 글꼴 (모두 SIL OFL 1.1): 갈무리11 = 한국어·영어 (fonts/Galmuri-OFL.txt), 퓨전 픽셀 12px 간체 = 중국어 (fonts/FusionPixel-OFL.txt) */
 @font-face{font-family:'FusionPixel12';src:url(fonts/FusionPixel12-zh_hans.woff2) format('woff2');font-display:block}@font-face{font-family:'FusionPixel12JA';src:url(fonts/FusionPixel12-ja.woff2) format('woff2');font-display:block}
@@ -41,7 +41,7 @@ canvas{touch-action:none;position:absolute;inset:0;width:1280px;height:720px;dis
 .card .next{margin-top:14px;padding:10px 12px;border-radius:10px;background:#3a3420;color:var(--gold);font-weight:700;font-size:15px}
 .menu{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:16px}
 .menu button{min-width:260px;font:inherit;font-weight:900;font-size:17px;padding:11px 24px;border:0;border-radius:12px;background:#3b414d;color:#eee;cursor:pointer}
-.menu button.main{background:var(--gold);color:#222}.menu button.warn{background:#e5484d;color:#fff}.menu button.perk{background:linear-gradient(180deg,#244b42,#1a3630);color:#9ff0bd;border:2px solid #58d68daa}.menu button.perk small{color:#d9ffe6;opacity:.92}
+.menu button.main{background:var(--gold);color:#222}.menu button.warn{background:#e5484d;color:#fff}.menu button.perk{background:linear-gradient(180deg,#244b42,#1a3630);color:#9ff0bd;border:2px solid #58d68daa}.menu button.perk small{color:#d9ffe6;opacity:.92}.menu button.share{background:linear-gradient(180deg,#1f4e8c,#173a6b);color:#c7e4ff;border:2px solid #4da3ffaa}
 .dayBtns{display:flex;gap:8px;width:100%;max-width:560px}.dayBtns button{flex:1;min-width:0;padding-left:12px;padding-right:12px}.touch .dayBtns{max-width:100%}
 .menu button.locked{opacity:.55;cursor:default}
 .menu button small,.pick small{display:block;font-size:12px;font-weight:700;opacity:.8}
@@ -163,7 +163,7 @@ canvas{touch-action:none;position:absolute;inset:0;width:1280px;height:720px;dis
 .touch #hud{height:84px;font-size:24px}.touch #hud .mid{max-width:560px}html[lang="zh-CN"] body,html[lang="zh-CN"] button,html[lang="ja"] body,html[lang="ja"] button{font-synthesis-weight:none;font-synthesis:none}html[lang="zh-CN"] .menu button{font-weight:400;font-size:18px;letter-spacing:.5px}html[lang="zh-CN"] .menu button small{font-weight:400;opacity:.92}html[lang="zh-CN"] .pathCard .menu button{font-size:24px;letter-spacing:1px;line-height:1.25}html[lang="zh-CN"] .pathCard .menu button small{font-size:12px;margin-top:4px}html[lang="zh-CN"] .menu button.warn{background:#a8242a;text-shadow:none}html[lang=ja] body,html[lang=ja] body *{word-break:normal!important;line-break:strict}html[lang=ja] p,html[lang=ja] .rules,html[lang=ja] .endSay{text-wrap:balance}.touch #hud .mid{min-width:0}.touch #hScore,.touch #hDay,.touch #hStrike{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.touch #hDay{min-width:0;flex:0 1 auto}.touch #hud .right{flex:none}.touch #pauseBtn{width:92px;height:82px;font-size:30px;border-radius:12px}.touch #pauseBtn svg{width:42px;height:42px}.touch .bar{height:9px}
 .touch #hint{font-size:22px;max-width:780px;margin:0 auto;bottom:max(16px,env(safe-area-inset-bottom))}
 .touch #toasts{top:94px}.touch #toasts.bot{top:auto;bottom:22px}.touch .toast{zoom:1.05;max-width:340px}
-.touch .endSay{top:18px}.touch .endScene .newEnd{top:194px}.touch .endStamp span{font-size:44px;padding:2px 20px 6px;border-width:6px}.touch .endStamp{top:216px}.touch .endScene .promo{top:282px;font-size:24px}.touch .endScene .promo b{font-size:30px}.touch .endHint{top:292px;font-size:22px}.touch .endRep{top:332px}.touch .endRep div{padding:4px 0 6px}.touch .endRep b{font-size:32px}.touch .endRep small{font-size:20px}.touch .endScene .endBtns{bottom:10px;gap:8px}.touch .endScene .endBtns button{min-height:82px;font-size:24px;padding:18px 10px;flex:1 1 45%;white-space:nowrap;word-break:keep-all;line-height:1.2} /* 폰: 단추 두 칸씩 크게(약 44px), 위 요소는 당겨 올림 */.touch .endSay b{font-size:22px}
+.touch .endSay{top:18px}.touch .endScene .newEnd{top:194px}.touch .endStamp span{font-size:44px;padding:2px 20px 6px;border-width:6px}.touch .endStamp{top:216px}.touch .endScene .promo{top:282px;font-size:24px}.touch .endScene .promo b{font-size:30px}.touch .endHint{top:292px;font-size:22px}.touch .endRep{top:332px}.touch .endRep div{padding:4px 0 6px}.touch .endRep b{font-size:32px}.touch .endRep small{font-size:20px}.touch .endScene .endBtns{bottom:10px;gap:8px}.touch .endScene .endBtns button{min-height:82px;font-size:24px;padding:18px 10px;flex:1 1 45%;white-space:nowrap;word-break:keep-all;line-height:1.2}.touch .endScene .endBtns:has(button:nth-child(5)) button{flex:1 1 30%;min-height:70px;font-size:21px;padding:12px 8px} /* 폰: 단추 두 칸씩 크게(5~6개면 3×2로 두 줄 유지) */.touch .endSay b{font-size:22px}
 .ver{position:absolute;right:14px;bottom:8px;margin:0;font-size:12px;opacity:.45}
 .road{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;margin:4px 0 10px;font-size:12px;font-weight:900;color:var(--dim)}.touch .ttl .road{justify-content:flex-start}
 .road span{padding:2px 7px;border-radius:6px;background:#252932;opacity:.55}.road span.done,.road span.open{opacity:1;color:#dfe3ea}.road span.cur{opacity:1;background:var(--gold);color:#222}.road i{font-style:normal;opacity:.4}
@@ -203,7 +203,7 @@ html.phoneFrame #qaViewBar{top:14px;bottom:auto}
   <div id="hint" hidden></div>
   <div id="ov"><div class="card" id="card"></div></div>
 </div>
-<script type="module" src="js/onestore.mjs?v=20261207os13"></script>
-<script defer src="js/boot.js?v=20261207os13"></script>
+<script type="module" src="js/onestore.mjs?v=20261207os14"></script>
+<script defer src="js/boot.js?v=20261207os14"></script>
 </body>
 </html>

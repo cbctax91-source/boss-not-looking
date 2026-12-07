@@ -228,10 +228,16 @@ window.ONESTORE = {
     const requestId = typeof issueRequestId === "function"
       ? await issueRequestId(state.ctx.playerId)
       : ("req-" + (state.ctx.playerId || "anon") + "-" + uid);
-    const r = await sdk.ads.showRewardedAsync({
-      placementId: PLACEMENT.rewarded,
-      requestId,
-    });
+    let r;
+    try {
+      if (typeof window.__setAdOpen === "function") window.__setAdOpen(true);
+      r = await sdk.ads.showRewardedAsync({
+        placementId: PLACEMENT.rewarded,
+        requestId,
+      });
+    } finally {
+      if (typeof window.__setAdOpen === "function") window.__setAdOpen(false);
+    }
     // Preload next rewarded ad
     try { sdk.ads.loadRewarded({ placementId: PLACEMENT.rewarded }); } catch (_) {}
     // Policy: ONLY status === "rewarded" signals completion (never reward on "dismissed" or "failed"/"no_fill")
@@ -275,10 +281,16 @@ window.ONESTORE = {
     if (!state.inOneStore || !PLACEMENT.interstitial || !sdk.ads.isSupported("interstitial")) {
       return { ok: false, reason: "platform_not_supported" };
     }
-    const r = await sdk.ads.showInterstitialAsync({
-      placementId: PLACEMENT.interstitial,
-    });
+    let r;
+    try {
+      if (typeof window.__setAdOpen === "function") window.__setAdOpen(true);
+      r = await sdk.ads.showInterstitialAsync({
+        placementId: PLACEMENT.interstitial,
+      });
+    } finally {
+      if (typeof window.__setAdOpen === "function") window.__setAdOpen(false);
+    }
     try { sdk.ads.loadInterstitial({ placementId: PLACEMENT.interstitial }); } catch (_) {}
-    return { ok: r.status === "completed", status: r.status, reason: r.reason };
+    return { ok: r && r.status === "completed", status: r && r.status, reason: r && r.reason };
   },
 };
