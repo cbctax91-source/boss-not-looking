@@ -8,7 +8,11 @@ function defLangCode(){
     if(ql){const s=ql.toLowerCase();return s.startsWith('zh')?'zh':s.startsWith('ko')?'ko':s.startsWith('ja')?'ja':'en';}
   }catch(_){}
   try{
-    const raw=localStorage.getItem('bnl_save_v1');
+    let raw=null;
+    const osK=typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey;
+    if(osK)raw=localStorage.getItem(osK);
+    if(!raw)raw=localStorage.getItem('bnl_save_v1');
+    if(!raw){for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bnl_save_v1_')===0){raw=localStorage.getItem(k);if(raw)break;}}}
     if(raw){const sv=JSON.parse(raw);if(sv&&sv.set&&sv.set.lang&&['ko','en','zh','ja'].includes(sv.set.lang))return sv.set.lang;}
   }catch(_){}
   if(typeof window!=='undefined'&&window.__osPreferredLang&&['ko','en','zh','ja'].includes(window.__osPreferredLang))return window.__osPreferredLang;

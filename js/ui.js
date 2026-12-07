@@ -6,7 +6,7 @@ const SAVE_KEY='bnl_save_v1';
 const osKey=()=>(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey)||SAVE_KEY;
 if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(osKey());localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
 function defLang(){const l=(new URLSearchParams(location.search).get('lang')||(typeof window!=='undefined'&&window.__osPreferredLang)||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
-const APP_VER='20261207os14',VER=APP_VER;
+const APP_VER='20261207os15',VER=APP_VER;
 const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(osKey())||localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스·원스토어 playerId 저장소 우선
 const BOOT_AT=Date.now();let LAST_REW_AT=0; // 앱 실행 후 2분 보호 · 전면/보상형 모두 150초(2판 단위) 통일 유예
 const cleanSnap=()=>({fav:{},ev:0,evB:0,choiR:null,life:null,stayK:null});
@@ -562,7 +562,8 @@ function fired(again){
   $('ov').classList.add('full');endPlay(fw==='hr'&&rank()<6?T('firedQH'):T('firedQ')[rank()>=6?2:rank()>=4?1:0],quick||again,1);
 }
 try{if(history&&history.replaceState&&!location.hash)history.replaceState({bnl:1},'');addEventListener('popstate',()=>{if(typeof window.onBackKey==='function'){const r=window.onBackKey();if(r==='exit'){exitAppAsk();try{history.pushState({bnl:1},'');}catch(_){}}else try{history.pushState({bnl:1},'');}catch(_){}}});}catch(_){}
-if(typeof window!=='undefined'&&window.ONESTORE&&typeof window.ONESTORE.whenReady==='function'){window.ONESTORE.whenReady(()=>{try{const raw=localStorage.getItem(osKey());if(raw){const d=JSON.parse(raw);if(d&&typeof d==='object')Object.assign(SAVE,d);}if(window.__osPreferredLang&&!localStorage.getItem(osKey()))SAVE.set.lang=window.__osPreferredLang;}catch(_){}bootUI();});}else bootUI();
+const bootWithLang=()=>{if(typeof loadLang==='function'&&SAVE.set&&SAVE.set.lang&&!STR[SAVE.set.lang])loadLang(SAVE.set.lang,bootUI);else bootUI();};
+if(typeof window!=='undefined'&&window.ONESTORE&&typeof window.ONESTORE.whenReady==='function'){window.ONESTORE.whenReady(()=>{try{const raw=localStorage.getItem(osKey());if(raw){const d=JSON.parse(raw);if(d&&typeof d==='object')Object.assign(SAVE,d);}if(window.__osPreferredLang&&!localStorage.getItem(osKey()))SAVE.set.lang=window.__osPreferredLang;}catch(_){}bootWithLang();});}else bootWithLang();
 
 // ---------- 시험 모드 단축키 (시험모드로_실행.cmd 로 켰을 때만. 플레이어 판에는 안 나옴) ----------
 if(QA)(()=>{
@@ -609,7 +610,7 @@ if(QA)(()=>{
       showRewardVideoAd:()=>{say('가짜 보상형 광고 (1초)');setTimeout(()=>{L.onRewardedVideoAdReward&&L.onRewardedVideoAdReward({});L.onRewardedVideoAdDismissed&&L.onRewardedVideoAdDismissed();},1000);return Promise.resolve();},
       showInterstitial:()=>{say('가짜 전면 광고 (1초)');setTimeout(()=>L.interstitialAdDismissed&&L.interstitialAdDismissed(),1000);return Promise.resolve();}};}adReady.rewarded=adReady.inter=true;say('가짜 광고 켜짐');return;}
     if(c==='F8'){e.preventDefault();SAVE.ach={};SAVE.ends={};SAVE.endWho={};save();if(!S.running)menuTitle();return;}
-    if(c==='KeyL'){const o=['ko','en','zh','ja'];SAVE.set.lang=cyc(o,LANG);save();applyLang();if(!$('ov').hidden&&!S.running)menuTitle();return;}
+    if(c==='KeyL'){const o=['ko','en','zh','ja'],nl=cyc(o,LANG),go=()=>{SAVE.set.lang=nl;save();applyLang();if(!$('ov').hidden&&!S.running)menuTitle();};if(typeof loadLang==='function')loadLang(nl,go);else go();return;}
     if(!play)return;
     switch(c){
       case 'KeyG':S.score=goal();if(!S.ot)S.time=dayLenNow();break;
