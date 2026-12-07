@@ -125,7 +125,7 @@ function menuSettings(back,inGame){
   </div>${foot}`,{adp:()=>{AD.showPrivacyOptionsForm().catch(()=>{});},rst:()=>resetAsk(()=>menuSettings(back,inGame)),
     cred:()=>menuCredits(()=>menuSettings(back,inGame)),lang:b=>{const nl=b.dataset.k;const go=()=>{SAVE.set.lang=nl;save();applyLang();menuSettings(back,inGame);};if(typeof loadLang==='function')loadLang(nl,go);else go();},
     full:()=>{setFull(!SAVE.set.full);menuSettings(back,inGame);},aff:()=>{SAVE.set.noAff=!SAVE.set.noAff;save();menuSettings(back,inGame);},slow:()=>{SAVE.set.slow=!SAVE.set.slow;save();menuSettings(back,inGame);},easy:()=>{SAVE.set.easy=!SAVE.set.easy;save();menuSettings(back,inGame);},vib:()=>{SAVE.set.noVib=!SAVE.set.noVib;save();menuSettings(back,inGame);},back:()=>back(),res:()=>resume(),title:()=>quitAsk()});
-  $('vol').oninput=e=>{SAVE.set.vol=e.target.value/100;SAVE.set.mute=false;$('volv').textContent=e.target.value;if(MASTER)MASTER.gain.value=SAVE.set.vol;bgmVol();};$('vol').onchange=()=>save();$('bgmv').oninput=e=>{SAVE.set.bgm=e.target.value/100;SAVE.set.noBgm=false;$('bgmvv').textContent=e.target.value;bgmVol();};$('bgmv').onchange=()=>save(); // 배경음악 크기(0이면 꺼짐)
+  $('vol').oninput=e=>{SAVE.set.vol=e.target.value/100;SAVE.set.mute=false;if(SAVE.set.vol>0)SAVE.set.forceSound=true;$('volv').textContent=e.target.value;if(MASTER)MASTER.gain.value=SAVE.set.vol;bgmVol();};$('vol').onchange=()=>save();$('bgmv').oninput=e=>{SAVE.set.bgm=e.target.value/100;SAVE.set.noBgm=false;if(SAVE.set.bgm>0)SAVE.set.forceSound=true;$('bgmvv').textContent=e.target.value;bgmVol();};$('bgmv').onchange=()=>save(); // 배경음악 크기(0이면 꺼짐)
 }
 
 function menuCredits(back){ // 글꼴·프로그램 라이선스 표기 (OFL·MIT 고지 의무)
