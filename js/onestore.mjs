@@ -3,10 +3,10 @@ import { createSDK } from "https://h5sdk.onestore.net/lib/v1.2.0/onestore-h5-sdk
 // Official ONE store H5 Game SDK v1.2.0 integration
 // Placement IDs & SSV endpoint slots (fill in once ONEconsole issues Placement IDs):
 const PLACEMENT = {
-  rewarded: "",     // TODO: ONEconsole > 수익화 > 인앱 광고 리워드 비디오 Placement ID
-  interstitial: "", // TODO: ONEconsole > 수익화 > 인앱 광고 전면광고 Placement ID
+  rewarded: "xTFZF-T863-ZTR6-884W",     // ONEconsole > 수익화 > 인앱 광고 리워드 비디오 상용 ID
+  interstitial: "xZ36N-4M4A-S4ZD-JYHZ", // ONEconsole > 수익화 > 인앱 광고 전면광고 상용 ID
 };
-const SSV_REWARD_CHECK_URL = ""; // TODO: 게임사 서버 SSV 포스트백 검증 API (선택/권장)
+const SSV_REWARD_CHECK_URL = ""; // Set to "https://<worker>.workers.dev/onestore/reward-ad/check" once SSV Worker is deployed
 
 const sdk = createSDK();
 
@@ -82,7 +82,8 @@ function maybeFinishStart() {
   sdk.startGameAsync()
     .then(() => {
       // Feature checks are valid ONLY after init/start
-      state.adsSupported.rewarded = Boolean(PLACEMENT.rewarded) && sdk.ads.isSupported("rewarded");
+      // Rewarded ads stay gated until SSV_REWARD_CHECK_URL is also configured so players never watch an unrewardable ad
+      state.adsSupported.rewarded = Boolean(PLACEMENT.rewarded && SSV_REWARD_CHECK_URL) && sdk.ads.isSupported("rewarded");
       state.adsSupported.interstitial = Boolean(PLACEMENT.interstitial) && sdk.ads.isSupported("interstitial");
       state.iapSupported = sdk.iap.isSupported();
       if (state.adsSupported.rewarded) {
@@ -236,13 +237,19 @@ window.ONESTORE = {
         return { ok: Boolean(verified), status: r.status, requestId: r.requestId || requestId };
       }
       if (SSV_REWARD_CHECK_URL) {
-        try {
-          const resp = await fetch(SSV_REWARD_CHECK_URL + "?requestId=" + encodeURIComponent(r.requestId || requestId));
-          const data = await resp.json();
-          return { ok: Boolean(data && data.granted), status: r.status, requestId: r.requestId || requestId };
-        } catch (_) {
-          return { ok: false, status: "ssv_pending", requestId: r.requestId || requestId };
+        const targetId = r.requestId || requestId;
+        // Poll briefly since SSV server-to-server postback can arrive a few hundred ms after client ad close
+        for (let i = 0; i < 6; i++) {
+          try {
+            const resp = await fetch(SSV_REWARD_CHECK_URL + "?requestId=" + encodeURIComponent(targetId), { cache: "no-store" });
+            const data = await resp.json();
+            if (data && data.granted) {
+              return { ok: true, status: r.status, requestId: targetId };
+            }
+          } catch (_) {}
+          await new Promise((res) => setTimeout(res, 450));
         }
+        return { ok: false, status: "ssv_pending", requestId: targetId };
       }
       return { ok: false, status: "ssv_unconfigured", requestId: r.requestId || requestId };
     }
