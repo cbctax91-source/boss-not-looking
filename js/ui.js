@@ -6,7 +6,7 @@ const SAVE_KEY='bnl_save_v1';
 const osKey=()=>(typeof window!=='undefined'&&window.ONESTORE&&window.ONESTORE.saveKey)||SAVE_KEY;
 if(QA&&/[?&]reset=1\b/.test(location.search)){try{if(typeof TOSS!=='undefined'&&TOSS.storage)TOSS.storage.remove(SAVE_KEY);localStorage.removeItem(osKey());localStorage.removeItem(SAVE_KEY);sessionStorage.clear();}catch(e){}try{const u=new URL(location.href);u.searchParams.delete('reset');history.replaceState(null,'',u.pathname+u.search+u.hash);}catch(e){}}
 function defLang(){const l=(new URLSearchParams(location.search).get('lang')||(typeof window!=='undefined'&&window.__osPreferredLang)||navigator.language||'en').toLowerCase();return l.startsWith('zh')?'zh':l.startsWith('ko')?'ko':l.startsWith('ja')?'ja':'en';}
-const APP_VER='20261207os12',VER=APP_VER;
+const APP_VER='20261207os13',VER=APP_VER;
 const readRaw=()=>{let r=null;try{if(DESK&&DESK.loadSave)r=DESK.loadSave();}catch(e){}if(!r&&typeof TOSS!=='undefined'&&TOSS.storage)try{r=TOSS.storage.get(SAVE_KEY);}catch(e){}if(!r)try{r=localStorage.getItem(osKey())||localStorage.getItem(SAVE_KEY);}catch(e){}return r;}; // 윈도우판·토스·원스토어 playerId 저장소 우선
 const BOOT_AT=Date.now();let LAST_REW_AT=0; // 앱 실행 후 2분 보호 · 전면/보상형 모두 150초(2판 단위) 통일 유예
 const cleanSnap=()=>({fav:{},ev:0,evB:0,choiR:null,life:null,stayK:null});
